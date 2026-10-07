@@ -1,4 +1,5 @@
 <template>
+  <a class="concord-skip" href="#concord-main">К содержанию</a>
   <Toast />
   <ConfirmDialog />
   <router-view />

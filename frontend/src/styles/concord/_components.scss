@@ -42,8 +42,20 @@
   justify-content: flex-start;
 }
 
+.concord-page-header__slot--left:has(.concord-page-header__brand) {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
 .concord-page-header__slot--right {
   justify-content: flex-end;
+}
+
+.concord-page-header__slot--right:has(a),
+.concord-page-header__slot--right:has(button) {
+  flex: 0 0 auto;
+  width: auto;
 }
 
 .concord-page-header__title-wrap {
@@ -119,61 +131,26 @@
 
 /* Static Concord mark (header / brand lockups) */
 .concord-logo-mark {
-  --logo-tick-w: 2.5px;
-  --logo-tick-h: 7px;
-  --logo-tick-radius: 9.5px;
-  --logo-check-inset: 6px;
-  position: relative;
-  display: inline-block;
+  display: block;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
+  color: var(--concord-primary);
 }
 
 .concord-logo-mark--sm {
-  width: 28px;
-  height: 28px;
-  --logo-tick-w: 2.5px;
-  --logo-tick-h: 7px;
-  --logo-tick-radius: 9.5px;
-  --logo-check-inset: 6px;
+  width: 22px;
+  height: 22px;
 }
 
 .concord-logo-mark--md {
-  width: 36px;
-  height: 36px;
-  --logo-tick-w: 3px;
-  --logo-tick-h: 9px;
-  --logo-tick-radius: 12px;
-  --logo-check-inset: 8px;
+  width: 28px;
+  height: 28px;
 }
 
 .concord-logo-mark--lg {
-  width: 56px;
-  height: 56px;
-  --logo-tick-w: 4px;
-  --logo-tick-h: 14px;
-  --logo-tick-radius: 19px;
-  --logo-check-inset: 12px;
-}
-
-.concord-logo-mark__tick {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--logo-tick-w);
-  height: var(--logo-tick-h);
-  margin: calc(var(--logo-tick-h) / -2) 0 0 calc(var(--logo-tick-w) / -2);
-  border-radius: 999px;
-  background: var(--tick-color, #2563eb);
-  transform: rotate(var(--tick-angle)) translateY(calc(var(--logo-tick-radius) * -1));
-}
-
-.concord-logo-mark__check {
-  position: absolute;
-  inset: var(--logo-check-inset);
-  width: calc(100% - var(--logo-check-inset) * 2);
-  height: calc(100% - var(--logo-check-inset) * 2);
+  width: 40px;
+  height: 40px;
 }
 
 .concord-icon-btn {
@@ -190,6 +167,12 @@
   cursor: pointer;
 }
 
+a.concord-icon-btn {
+  text-decoration: none;
+  color: inherit;
+}
+
+.concord-icon-btn:hover,
 .concord-icon-btn:active {
   background: var(--concord-surface-muted);
 }
@@ -303,6 +286,9 @@
 
 .concord-tabs__item {
   position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   flex-shrink: 0;
   padding: 8px 14px;
   border: 1px solid var(--concord-border);
@@ -314,6 +300,14 @@
   line-height: var(--concord-leading-tight);
   cursor: pointer;
   white-space: nowrap;
+}
+
+.concord-tabs__count {
+  font-size: 12px;
+  font-weight: var(--concord-weight-regular);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: #9aa0a6;
 }
 
 .concord-tabs__item--active {
@@ -825,12 +819,19 @@
   flex-shrink: 0;
   width: var(--concord-card-circle-size);
   height: var(--concord-card-circle-size);
+  overflow: hidden;
   border-radius: 50%;
   background: var(--concord-card-avatar-bg);
   color: var(--concord-neutral-0);
   font-size: 11px;
   font-weight: var(--concord-weight-bold);
   letter-spacing: -0.02em;
+}
+
+.concord-card__author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .concord-card__author-urgency {
@@ -1055,11 +1056,11 @@
 }
 
 .concord-card__action--star {
-  color: var(--concord-card-icon);
+  color: var(--concord-card-icon-muted);
 }
 
-.concord-card__action--active {
-  color: var(--concord-card-icon);
+.concord-card__action--star.concord-card__action--active {
+  color: var(--concord-primary);
 }
 
 .concord-card__action--star {
@@ -1397,7 +1398,12 @@
   font-size: var(--concord-text-nav);
   font-weight: var(--concord-weight-medium);
   line-height: var(--concord-nav-label-line-height);
+  text-decoration: none;
   cursor: pointer;
+}
+
+a.concord-nav__item:hover {
+  color: var(--concord-text);
 }
 
 .concord-nav__item--active {

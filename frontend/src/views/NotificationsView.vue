@@ -3,10 +3,12 @@
     <div v-for="item in items" :key="item.id" class="concord-alert" :class="{ 'concord-alert--unread': !item.read_at }">
       <strong>{{ item.title }}</strong>
       <p>{{ item.message }}</p>
-      <time>{{ formatDateTime(item.created_at) }}</time>
-      <Button v-if="!item.read_at" size="small" text label="Прочитано" @click="read(item)" />
+      <time :datetime="item.created_at">{{ formatDateTime(item.created_at) }}</time>
+      <Button v-if="!item.read_at" size="small" text label="Отметить прочитанным" @click="read(item)" />
     </div>
-    <p v-if="!items.length" class="concord-list__empty">Нет уведомлений</p>
+    <div v-if="!items.length" class="concord-empty" role="status">
+      <p>Пока тихо. Здесь появятся голоса и комментарии.</p>
+    </div>
   </ConcordPageShell>
 </template>
 
@@ -33,7 +35,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.concord-alert { padding: 0.9rem; border: 1px solid var(--concord-border); border-radius: var(--concord-radius-sm); margin-bottom: 0.65rem; background: var(--concord-alert-read-bg); }
-.concord-alert--unread { background: var(--concord-alert-unread-bg); box-shadow: var(--concord-card-shadow); }
-.concord-list__empty { color: var(--concord-text-muted); text-align: center; margin-top: 2rem; }
+.concord-alert { padding: 0.9rem; border: 1px solid var(--concord-border); border-radius: var(--concord-radius-sm); margin-bottom: 0.65rem; background: var(--concord-alert-read-bg); overflow-wrap: anywhere; }
+.concord-alert--unread { background: var(--concord-alert-unread-bg); }
+.concord-alert time { display: block; margin-top: 0.35rem; color: var(--concord-text-muted); font-variant-numeric: tabular-nums; font-size: var(--concord-text-caption); }
 </style>

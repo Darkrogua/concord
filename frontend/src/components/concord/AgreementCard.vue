@@ -50,7 +50,10 @@
 
     <div class="concord-card__info">
       <div class="concord-card__author">
-        <span class="concord-card__author-avatar" aria-hidden="true">{{ authorInitials }}</span>
+        <span class="concord-card__author-avatar" aria-hidden="true">
+          <img v-if="agreement.author?.avatar_url" :src="agreement.author.avatar_url" alt="">
+          <template v-else>{{ authorInitials }}</template>
+        </span>
         <span class="concord-card__author-name">{{ agreement.author.name }}</span>
       </div>
       <div class="concord-card__participants" aria-label="Участники согласования">
@@ -71,7 +74,8 @@
           'concord-card__action--active': agreement.isFavorite,
           'concord-card__action--favorite-motion': favoriteAnimating,
         }"
-        aria-label="Избранное"
+        :aria-label="agreement.isFavorite ? 'Убрать из избранного' : 'В избранное'"
+        :aria-pressed="agreement.isFavorite"
         @click="onToggleFavorite"
       >
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">

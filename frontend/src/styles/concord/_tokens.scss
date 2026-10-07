@@ -1,11 +1,11 @@
 :root {
   /* === Neutrals (single scale — all gray/black UI derives from here) === */
   --concord-neutral-0: #ffffff;
-  --concord-neutral-50: #f6f8fb;
-  --concord-neutral-100: #eef2f6;
-  --concord-neutral-200: #e6eaf0;
-  --concord-neutral-500: #667085;
-  --concord-neutral-900: #1f2937;
+  --concord-neutral-50: #f8f9fa;
+  --concord-neutral-100: #f1f3f4;
+  --concord-neutral-200: #e0e0e0;
+  --concord-neutral-500: #5f6368;
+  --concord-neutral-900: #202124;
   --concord-neutral-rgb: 31, 41, 55;
 
   /* === Foundation === */
@@ -21,8 +21,8 @@
   --concord-text-disabled: var(--concord-text-muted);
 
   /* === Primary (interactive only) === */
-  --concord-primary: #2563eb;
-  --concord-primary-hover: #1d4ed8;
+  --concord-primary: #1a73e8;
+  --concord-primary-hover: #1765cc;
   --concord-primary-subtle: #eaf2ff;
   --concord-primary-focus: rgba(37, 99, 235, 0.2);
 
@@ -48,31 +48,31 @@
   --concord-motion-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
 
   /* Typography */
-  --concord-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --concord-font-family: 'Roboto', Arial, sans-serif;
   --concord-text-title: 22px;
   --concord-text-header: 18px;
   --concord-text-card: 14px;
   --concord-text-card-title: 16px;
   --concord-text-card-stat: 16px;
   --concord-leading-card-title: 1.35;
-  --concord-text-body: 14px;
-  --concord-text-caption: 12px;
+  --concord-text-body: 16px;
+  --concord-text-caption: 13px;
   --concord-text-field: 16px;
   --concord-text-badge: 13px;
-  --concord-text-nav: 11px;
+  --concord-text-nav: 12px;
   --concord-text-sheet: 18px;
   --concord-weight-regular: 400;
   --concord-weight-medium: 500;
   --concord-weight-semibold: 600;
   --concord-weight-bold: 700;
   --concord-leading-tight: 1.25;
-  --concord-leading-body: 1.4;
+  --concord-leading-body: 1.5;
   --concord-leading-relaxed: 1.45;
   --concord-tracking-title: -0.02em;
 
   /* === Shell === */
   --concord-header-height: 56px;
-  --concord-header-bg: var(--concord-shell-muted);
+  --concord-header-bg: #ffffff;
   --concord-header-border: var(--concord-border);
   --concord-nav-bg: var(--concord-surface);
   --concord-nav-border: var(--concord-border);
@@ -259,8 +259,8 @@
   --concord-toggle-track-off: var(--concord-neutral-200);
   --concord-toggle-thumb: var(--concord-neutral-0);
 
-  --concord-page-gutter: 12px;
-  --concord-page-content-top: 12px;
+  --concord-page-gutter: 20px;
+  --concord-page-content-top: 20px;
 
   /* Alerts / events feed */
   --concord-alert-divider-bg: var(--concord-list-date-pill-bg);

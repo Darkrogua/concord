@@ -25,6 +25,7 @@ docker compose exec app php artisan filament:assets
 - API и админка: http://localhost:8080/admin
 - Письма: http://localhost:8025
 - Loki API: http://localhost:3101
+- Векторная память: http://localhost:8090 (через API: `/api/memory`)
 
 Grafana в этот compose не входит. В существующем инстансе добавьте datasource Loki:
 

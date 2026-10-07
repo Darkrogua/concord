@@ -1,30 +1,71 @@
 <template>
-  <ConcordPageShell :title="isEdit ? 'Редактирование' : 'Новое согласование'" show-back>
-    <form class="concord-form" @submit.prevent="save">
-      <label class="concord-field"><span>Название</span><InputText v-model="form.title" class="w-full" /></label>
-      <label class="concord-field"><span>Описание</span><Textarea v-model="form.description" rows="3" autoResize class="w-full" /></label>
-      <label class="concord-field"><span>Дедлайн</span><DatePicker v-model="form.deadline" showTime hourFormat="24" class="w-full" /></label>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <div class="concord-form-actions">
-        <Button type="submit" label="Сохранить черновик" :loading="loading" />
-        <Button v-if="isEdit" type="button" outlined label="Запустить" @click="publish" />
+  <form class="concord-page concord-docs" @submit.prevent="save">
+    <header class="concord-docs__bar">
+      <button type="button" class="concord-docs__back" aria-label="Назад" @click="router.back()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M14 6 8 12l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <InputText
+        v-model="form.title"
+        name="title"
+        autocomplete="off"
+        class="concord-docs__name"
+        placeholder="Документ без названия"
+        aria-label="Название"
+      />
+      <div class="concord-docs__actions">
+        <Button v-if="isEdit" type="button" text label="Запустить" @click="publish" />
+        <button type="submit" class="concord-docs__save" :disabled="loading">
+          {{ loading ? 'Сохранение…' : 'Сохранить' }}
+        </button>
       </div>
-    </form>
+    </header>
+
+    <main id="concord-main" class="concord-docs__stage">
+      <article class="concord-docs__page">
+        <Textarea
+          v-model="form.description"
+          name="description"
+          class="concord-docs__body"
+          placeholder="Начните писать"
+          aria-label="Описание"
+          rows="12"
+          autoResize
+        />
+        <label class="concord-docs__when">
+          <span>Срок</span>
+          <DatePicker v-model="form.deadline" showTime hourFormat="24" placeholder="Выберите дату" />
+        </label>
+        <div v-if="error" class="concord-docs__error" role="alert">
+          <Message severity="error">{{ error }}</Message>
+        </div>
     <div v-if="isEdit" class="concord-editor-sections">
       <div class="concord-editor-sections__head">
         <h2>Разделы</h2>
         <Button size="small" label="Добавить" @click="addSection" />
       </div>
       <article v-for="section in sections" :key="section.id" class="concord-card concord-card--flat">
-        <InputText v-model="section.name" class="w-full mb-2" @change="saveSection(section)" />
+        <label class="concord-field">
+          <span>Название раздела</span>
+          <InputText v-model="section.name" autocomplete="off" class="w-full mb-2" @change="saveSection(section)" />
+        </label>
         <div v-for="block in section.blocks" :key="block.id" class="concord-form">
-          <InputText v-model="block.title" placeholder="Заголовок" class="w-full" @change="saveBlock(block)" />
-          <Textarea v-model="block.content.body" rows="3" class="w-full" @change="saveBlock(block)" />
+          <label class="concord-field">
+            <span>Заголовок блока</span>
+            <InputText v-model="block.title" placeholder="О чём этот блок…" class="w-full" @change="saveBlock(block)" />
+          </label>
+          <label class="concord-field">
+            <span>Текст</span>
+            <Textarea v-model="block.content.body" rows="3" class="w-full" @change="saveBlock(block)" />
+          </label>
         </div>
         <Button size="small" label="Добавить блок" @click="addBlock(section)" />
       </article>
     </div>
-  </ConcordPageShell>
+      </article>
+    </main>
+  </form>
 </template>
 
 <script setup>
@@ -35,7 +76,6 @@ import Textarea from 'primevue/textarea'
 import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
-import ConcordPageShell from '../components/ConcordPageShell.vue'
 import api from '../services/api'
 
 const route = useRoute()
@@ -130,11 +170,80 @@ onMounted(load)
 </script>
 
 <style scoped>
-.concord-form { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1rem; }
-.concord-field { display: flex; flex-direction: column; gap: 0.35rem; color: var(--concord-form-label-color); }
-.concord-form-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.concord-docs {
+  min-height: 100dvh;
+  background: #f8f9fa;
+}
+.concord-docs__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 16px 8px 8px;
+  background: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.concord-docs__back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #5f6368;
+  cursor: pointer;
+}
+.concord-docs__back:hover { background: #f1f3f4; }
+.concord-docs__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.concord-docs__save {
+  height: 36px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 18px;
+  background: #1a73e8;
+  color: #fff;
+  font: 500 14px/1 Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+.concord-docs__save:hover { background: #1765cc; }
+.concord-docs__save:disabled { opacity: 0.7; cursor: default; }
+.concord-docs__stage {
+  padding: 24px 16px 48px;
+}
+.concord-docs__page {
+  max-width: 816px;
+  min-height: 68vh;
+  margin: 0 auto;
+  padding: 56px 72px 88px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(60, 64, 67, 0.08), 0 1px 3px rgba(60, 64, 67, 0.16);
+}
+.concord-docs__when {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  color: #5f6368;
+  font-size: 14px;
+}
+.concord-docs__error { margin-top: 16px; }
+.concord-editor-sections { margin-top: 32px; }
 .concord-editor-sections__head { display: flex; justify-content: space-between; align-items: center; }
-.concord-card--flat { padding: 1rem; margin-bottom: 0.75rem; }
+.concord-card--flat { padding: 1rem 0; margin-bottom: 0.75rem; border-top: 1px solid #e8eaed; }
+.concord-field { display: flex; flex-direction: column; gap: 0.45rem; }
 .w-full { width: 100%; }
 .mb-2 { margin-bottom: 0.5rem; }
+@media (max-width: 720px) {
+  .concord-docs__page { padding: 28px 20px 48px; }
+}
 </style>

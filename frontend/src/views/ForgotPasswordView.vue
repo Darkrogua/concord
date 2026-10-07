@@ -1,9 +1,11 @@
 <template>
   <ConcordPageShell title="Сброс пароля">
     <form class="concord-form" @submit.prevent="submit">
-      <label class="concord-field"><span>Email</span><InputText v-model="email" type="email" class="w-full" /></label>
-      <Message v-if="done" severity="success">Если email есть в системе, письмо отправлено.</Message>
-      <Button type="submit" label="Отправить ссылку" :loading="loading" class="w-full" />
+      <label class="concord-field"><span>Email</span><InputText v-model="email" type="email" name="email" autocomplete="email" spellcheck="false" class="w-full" /></label>
+      <div v-if="done" role="status">
+        <Message severity="success">Если этот email зарегистрирован, ссылка для сброса уже в письме.</Message>
+      </div>
+      <Button type="submit" label="Отправить ссылку" :loading="loading" />
       <router-link to="/login">Назад ко входу</router-link>
     </form>
   </ConcordPageShell>
@@ -34,7 +36,7 @@ async function submit() {
 </script>
 
 <style scoped>
-.concord-form { display: flex; flex-direction: column; gap: 1rem; }
-.concord-field { display: flex; flex-direction: column; gap: 0.35rem; color: var(--concord-text-muted); }
+.concord-form { display: flex; flex-direction: column; gap: 1.35rem; }
+.concord-field { display: flex; flex-direction: column; gap: 0.55rem; color: var(--concord-text); font-size: 15px; }
 .w-full { width: 100%; }
 </style>

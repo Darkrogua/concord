@@ -3,6 +3,7 @@
     <router-view />
     <ConcordBottomNav
       :active="navActive"
+      :avatar-url="auth.user?.avatar_url || ''"
       :avatar-initial="avatarInitial"
       :profile-label="auth.user?.name || 'Профиль'"
       :agreements-badge="undefined"
@@ -27,6 +28,7 @@ const route = useRoute()
 const router = useRouter()
 
 const navActive = computed(() => {
+  if (route.path.startsWith('/notifications')) return 'notifications'
   if (route.path.startsWith('/profile') || route.path.startsWith('/groups')) return 'settings'
   return 'list'
 })

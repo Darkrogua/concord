@@ -245,30 +245,28 @@ class AgreementService
         return true;
     }
 
+    /**
+     * @return array<string, int>
+     */
+    public function countsForUser(User $user): array
+    {
+        $counts = [];
+        foreach (['incoming', 'outgoing', 'favorites', 'archive', 'all'] as $group) {
+            $counts[$group] = $this->constrainToGroup(Agreement::query(), $user, $group)->count();
+        }
+
+        return $counts;
+    }
+
     public function queryForUser(User $user, array $filters): LengthAwarePaginator
     {
         $query = Agreement::query()
             ->with(['author', 'signature', 'sections.participants', 'sections.votes'])
-            ->withCount(['sections']);
+            ->withCount(['sections'])
+            ->withExists(['favorites as is_favorite' => fn (Builder $q) => $q->where('user_id', $user->id)]);
 
         $group = $filters['group'] ?? 'incoming';
-
-        match ($group) {
-            'outgoing' => $query->where('author_id', $user->id)->where('status', '!=', AgreementStatus::Deleted),
-            'favorites' => $query->whereHas('favorites', fn (Builder $q) => $q->where('user_id', $user->id)),
-            'trash' => $query->onlyTrashed()->where('author_id', $user->id),
-            'all' => $query->where(function (Builder $q) use ($user) {
-                $q->where('author_id', $user->id)
-                    ->orWhereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id));
-            })->where('status', '!=', AgreementStatus::Deleted),
-            'archive' => $query->where('status', AgreementStatus::Archived)
-                ->where(function (Builder $q) use ($user) {
-                    $q->where('author_id', $user->id)
-                        ->orWhereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id));
-                }),
-            default => $query->whereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id))
-                ->where('status', AgreementStatus::Awaiting),
-        };
+        $this->constrainToGroup($query, $user, $group);
 
         if (! empty($filters['status']) && $group !== 'trash') {
             $query->where('status', $filters['status']);
@@ -296,5 +294,27 @@ class AgreementService
         };
 
         return $query->paginate((int) ($filters['per_page'] ?? 20));
+    }
+
+    private function constrainToGroup(Builder $query, User $user, string $group): Builder
+    {
+        match ($group) {
+            'outgoing' => $query->where('author_id', $user->id)->where('status', '!=', AgreementStatus::Deleted),
+            'favorites' => $query->whereHas('favorites', fn (Builder $q) => $q->where('user_id', $user->id)),
+            'trash' => $query->onlyTrashed()->where('author_id', $user->id),
+            'all' => $query->where(function (Builder $q) use ($user) {
+                $q->where('author_id', $user->id)
+                    ->orWhereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id));
+            })->where('status', '!=', AgreementStatus::Deleted),
+            'archive' => $query->where('status', AgreementStatus::Archived)
+                ->where(function (Builder $q) use ($user) {
+                    $q->where('author_id', $user->id)
+                        ->orWhereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id));
+                }),
+            default => $query->whereHas('sections.participants', fn (Builder $p) => $p->where('user_id', $user->id))
+                ->where('status', AgreementStatus::Awaiting),
+        };
+
+        return $query;
     }
 }

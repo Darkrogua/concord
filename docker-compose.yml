@@ -90,6 +90,15 @@ services:
       - nginx_logs:/var/log/nginx
     labels:
       logging: concord
+      traefik.enable: "true"
+      traefik.docker.network: web
+      traefik.http.routers.concord-backend.rule: Host(`${APP_DOMAIN:-concord.dc}`) && (PathPrefix(`/api`) || PathPrefix(`/sanctum`) || PathPrefix(`/admin`) || PathPrefix(`/livewire`) || PathPrefix(`/filament`) || PathPrefix(`/js`) || PathPrefix(`/css`) || PathPrefix(`/fonts`) || PathPrefix(`/build`) || PathPrefix(`/up`) || PathPrefix(`/storage`))
+      traefik.http.routers.concord-backend.entrypoints: web
+      traefik.http.routers.concord-backend.priority: "100"
+      traefik.http.services.concord-backend.loadbalancer.server.port: "80"
+    networks:
+      - default
+      - web
     depends_on:
       - app
 
@@ -134,6 +143,25 @@ services:
       loki:
         condition: service_healthy
 
+  vector-memory:
+    build:
+      context: ./vector-memory
+    container_name: concord-vector-memory
+    ports:
+      - "8090:8090"
+    volumes:
+      - vector_memory_data:/data
+    environment:
+      VECTOR_MEMORY_DIR: /data
+      VECTOR_MEMORY_ID: f4c8e2a1-6b3d-4e90-9c17-8a2d5e0b1c34
+      VECTOR_MEMORY_TOKEN: ${VECTOR_MEMORY_TOKEN:-concord-vector-dev}
+      ROUTERAI_API_BASE: ${ROUTERAI_API_BASE:-https://routerai.ru/api/v1}
+      ROUTERAI_API_KEY: ${ROUTERAI_API_KEY:-}
+      VECTOR_MEMORY_MODEL: ${VECTOR_MEMORY_MODEL:-baai/bge-m3}
+      VECTOR_MEMORY_DIMENSIONS: ${VECTOR_MEMORY_DIMENSIONS:-1024}
+    labels:
+      logging: concord
+
   frontend:
     image: node:22-bookworm-slim
     container_name: concord-frontend
@@ -145,12 +173,28 @@ services:
       - ./frontend:/app
     environment:
       VITE_PROXY_TARGET: http://nginx:80
+      VITE_HMR_HOST: ${APP_DOMAIN:-concord.dc}
+      VITE_HMR_CLIENT_PORT: 80
     labels:
       logging: concord
+      traefik.enable: "true"
+      traefik.docker.network: web
+      traefik.http.routers.concord.rule: Host(`${APP_DOMAIN:-concord.dc}`)
+      traefik.http.routers.concord.entrypoints: web
+      traefik.http.routers.concord.priority: "1"
+      traefik.http.services.concord.loadbalancer.server.port: "5173"
+    networks:
+      - default
+      - web
     depends_on:
       - nginx
+
+networks:
+  web:
+    external: true
 
 volumes:
   postgres_data:
   nginx_logs:
   loki_data:
+  vector_memory_data:

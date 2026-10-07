@@ -1,17 +1,19 @@
 <template>
   <ConcordPageShell title="Новый пароль">
     <form class="concord-form" @submit.prevent="submit">
-      <label class="concord-field"><span>Email</span><InputText v-model="email" type="email" class="w-full" /></label>
-      <label class="concord-field"><span>Пароль</span><Password v-model="password" :feedback="false" toggleMask class="w-full" inputClass="w-full" /></label>
-      <label class="concord-field"><span>Повтор</span><Password v-model="password_confirmation" :feedback="false" toggleMask class="w-full" inputClass="w-full" /></label>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <Button type="submit" label="Сохранить" :loading="loading" class="w-full" />
+      <label class="concord-field"><span>Email</span><InputText v-model="email" type="email" name="email" autocomplete="email" spellcheck="false" class="w-full" /></label>
+      <label class="concord-field"><span>Новый пароль</span><Password v-model="password" :feedback="false" fluid toggleMask class="w-full" inputClass="w-full" autocomplete="new-password" /></label>
+      <label class="concord-field"><span>Повтор пароля</span><Password v-model="password_confirmation" :feedback="false" fluid toggleMask class="w-full" inputClass="w-full" autocomplete="new-password" /></label>
+      <div v-if="error" id="reset-error" role="alert" tabindex="-1">
+        <Message severity="error">{{ error }}</Message>
+      </div>
+      <Button type="submit" label="Сохранить пароль" :loading="loading" />
     </form>
   </ConcordPageShell>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
@@ -41,7 +43,9 @@ async function submit() {
     })
     router.push('/login')
   } catch (e) {
-    error.value = e.response?.data?.message || 'Не удалось сбросить пароль.'
+    error.value = e.response?.data?.message || 'Не удалось сохранить пароль. Запросите новую ссылку.'
+    await nextTick()
+    document.getElementById('reset-error')?.focus()
   } finally {
     loading.value = false
   }
@@ -49,7 +53,7 @@ async function submit() {
 </script>
 
 <style scoped>
-.concord-form { display: flex; flex-direction: column; gap: 1rem; }
-.concord-field { display: flex; flex-direction: column; gap: 0.35rem; color: var(--concord-text-muted); }
+.concord-form { display: flex; flex-direction: column; gap: 1.35rem; }
+.concord-field { display: flex; flex-direction: column; gap: 0.55rem; color: var(--concord-text); font-size: 15px; }
 .w-full { width: 100%; }
 </style>

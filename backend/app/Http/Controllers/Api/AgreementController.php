@@ -23,6 +23,7 @@ class AgreementController extends Controller
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
                 'total' => $paginator->total(),
+                'counts' => $this->agreements->countsForUser($request->user()),
             ],
         ]);
     }

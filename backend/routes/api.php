@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SignatureController;
 use App\Http\Controllers\Api\UserGroupController;
 use App\Http\Controllers\Api\UserSearchController;
+use App\Http\Controllers\Api\VectorMemoryController;
 use App\Http\Controllers\Api\VoteController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,6 +73,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user-groups/{userGroup}/members', [UserGroupController::class, 'members']);
 
     Route::apiResource('agreement-groups', AgreementGroupController::class)->except(['show']);
+
+    Route::get('/memory', [VectorMemoryController::class, 'status']);
+    Route::get('/memory/items', [VectorMemoryController::class, 'index']);
+    Route::post('/memory/items', [VectorMemoryController::class, 'store']);
+    Route::post('/memory/items/bulk', [VectorMemoryController::class, 'storeMany']);
+    Route::post('/memory/search', [VectorMemoryController::class, 'search']);
+    Route::post('/memory/reindex', [VectorMemoryController::class, 'reindex']);
+    Route::get('/memory/items/{memoryId}', [VectorMemoryController::class, 'show']);
+    Route::patch('/memory/items/{memoryId}', [VectorMemoryController::class, 'update']);
+    Route::delete('/memory/items/{memoryId}', [VectorMemoryController::class, 'destroy']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::put('/notifications/{userNotification}/read', [NotificationController::class, 'markRead']);

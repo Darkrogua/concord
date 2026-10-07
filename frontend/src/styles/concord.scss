@@ -13,14 +13,364 @@
   padding-bottom: calc(var(--concord-nav-height) + 12px);
 }
 
+.concord-page {
+  background: var(--concord-shell-muted);
+}
+
+.concord-list {
+  background: transparent;
+}
+
+.concord-page-header__title {
+  text-align: left;
+  font-weight: 400;
+  font-size: 22px;
+  color: #202124;
+}
+
+.concord-page__content,
+.concord-list,
+.concord-landing-hero,
+.concord-alert,
+.concord-clause {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.concord-empty {
+  margin: 2.5rem 1rem;
+  text-align: center;
+  color: var(--concord-text-muted);
+}
+
+.concord-empty a {
+  display: inline-flex;
+  margin-top: 0.85rem;
+  color: #1a73e8;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.p-password,
+.p-datepicker,
+.p-textarea {
+  width: 100%;
+}
+
+.p-password .p-password-input {
+  width: 100%;
+}
+
+.concord-form-links a,
+.concord-page__content a {
+  color: var(--concord-primary);
+  font-weight: var(--concord-weight-semibold);
+  text-decoration: none;
+}
+
+.p-toast {
+  top: 16px !important;
+  right: 16px !important;
+  bottom: auto !important;
+}
+
+body:has(.concord-nav) #p-license-host {
+  bottom: calc(var(--concord-nav-height) + 20px) !important;
+}
+
+#app > .concord-page:not(.concord-landing) {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+#app > .concord-landing {
+  max-width: none;
+  margin: 0;
+  background: #f8f9fa;
+}
+
+#app > .concord-page:not(.concord-landing) .concord-page__content {
+  margin: 48px 16px;
+  padding: 36px 32px 40px;
+  background: #fff;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+}
+
+#app .p-inputtext,
+#app .p-textarea,
+#app .p-password-input,
+#app .p-datepicker-input {
+  min-height: 48px;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--concord-text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  box-shadow: none;
+}
+
+#app .p-inputtext:enabled:focus,
+#app .p-textarea:enabled:focus,
+#app .p-password-input:enabled:focus,
+#app .p-datepicker-input:enabled:focus {
+  border-color: transparent;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+.concord-app .concord-page.concord-docs {
+  max-width: none;
+  margin: 0;
+  background: #f8f9fa;
+}
+
+#app .concord-docs__name,
+#app .concord-docs__body,
+#app .concord-docs__when .p-datepicker-input {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+#app .concord-docs__name {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #202124;
+}
+
+#app .concord-docs__body {
+  width: 100%;
+  min-height: 280px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #202124;
+  resize: none;
+}
+
+#app .concord-docs__name:enabled:focus,
+#app .concord-docs__body:enabled:focus,
+#app .concord-docs__when .p-datepicker-input:enabled:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+#app .concord-docs__when .p-datepicker {
+  width: auto;
+}
+
+#app .concord-docs__when .p-datepicker-input {
+  min-height: 36px;
+  width: 240px;
+  padding: 0 0 4px;
+  border-bottom: 1px solid #dadce0;
+  font-size: 14px;
+  color: #202124;
+}
+
+.p-textarea {
+  min-height: 120px;
+  padding-block: 0.85rem;
+}
+
+.concord-field {
+  gap: 0.55rem;
+}
+
+.concord-field > span {
+  color: var(--concord-text);
+  font-size: 15px;
+  font-weight: var(--concord-weight-medium);
+  line-height: 1.35;
+}
+
+.concord-form {
+  gap: 1.35rem;
+}
+
+.concord-form > .p-button {
+  align-self: flex-start;
+  width: auto;
+}
+
+.p-button {
+  min-height: 46px;
+  padding: 0.7rem 1.2rem;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+.p-button .p-button-label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.p-button-sm {
+  min-height: 36px;
+  padding-inline: 0.85rem;
+}
+
+.p-button-sm .p-button-label {
+  font-size: 14px;
+}
+
+.p-button-text {
+  min-height: 40px;
+}
+
+.concord-btn {
+  min-height: 46px;
+  padding-inline: 1.2rem;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+.concord-app .concord-page__content {
+  box-sizing: border-box;
+  width: min(100%, 816px);
+  max-width: 816px;
+  margin: 24px auto 40px;
+  padding: 40px 48px 64px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(60, 64, 67, 0.08), 0 1px 3px rgba(60, 64, 67, 0.16);
+}
+
+.concord-page:has(.concord-list) {
+  background: #fff;
+}
+
+.concord-tabs-wrap {
+  background: #fff;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.concord-tabs__item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #5f6368;
+}
+
+.concord-tabs__item--active {
+  border: 0;
+  background: transparent;
+  color: #1a73e8;
+  box-shadow: inset 0 -3px 0 #1a73e8;
+}
+
+.concord-tabs__item--active .concord-tabs__count {
+  color: rgba(26, 115, 232, 0.55);
+}
+
+#app .p-inputtext:not(.concord-docs__name),
+#app .p-textarea:not(.concord-docs__body),
+#app .p-password-input {
+  background: #f1f3f4;
+  border-radius: 4px 4px 0 0;
+  border: 0;
+  border-bottom: 1px solid #80868b;
+  box-shadow: none;
+}
+
+#app .p-inputtext:not(.concord-docs__name):enabled:focus,
+#app .p-textarea:not(.concord-docs__body):enabled:focus,
+#app .p-password-input:enabled:focus {
+  background: #e8f0fe;
+  border-bottom-color: #1a73e8;
+  box-shadow: none;
+}
+
+#app .p-button {
+  min-height: 36px;
+  border-radius: 18px;
+  font-weight: 500;
+}
+
+#app .p-button .p-button-label {
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .concord-app .concord-page__content {
+    margin: 0;
+    padding: 24px 20px 40px;
+    box-shadow: none;
+  }
+}
+
+html:has(.concord-list),
+body:has(.concord-list) {
+  height: 100%;
+  overflow: hidden;
+}
+
+.concord-app:has(.concord-list) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.concord-app .concord-page:has(.concord-list) {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.concord-app .concord-page:has(.concord-list) > .concord-page-header,
+.concord-app .concord-page:has(.concord-list) > .concord-tabs-wrap {
+  flex-shrink: 0;
+}
+
+.concord-app .concord-page:has(.concord-list) > .concord-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: calc(var(--concord-nav-height) + var(--concord-safe-bottom) + 16px);
+}
+
+.concord-app .concord-page:has(.concord-list) > .concord-list > * {
+  flex-shrink: 0;
+}
+
+.concord-app .concord-page:has(.concord-list) > .concord-list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 @media (min-width: 960px) {
   .concord-app .concord-page {
-    padding-bottom: 24px;
-    max-width: 720px;
-    margin: 0 auto;
+    padding-bottom: calc(var(--concord-nav-height) + 24px);
+    max-width: none;
+    margin: 0;
   }
 
   .concord-nav {
-    display: none;
+    left: 0;
+    right: 0;
+    width: auto;
+    transform: none;
+    border: 0;
+    border-top: 1px solid #e0e0e0;
+    border-radius: 0;
+    background: #fff;
   }
 }

@@ -154,6 +154,27 @@ services:
     networks:
       - default
 
+  vector-memory:
+    build:
+      context: ./vector-memory
+    image: concord-vector-memory:latest
+    container_name: concord-vector-memory
+    restart: unless-stopped
+    volumes:
+      - vector_memory_data:/data
+    environment:
+      VECTOR_MEMORY_DIR: /data
+      VECTOR_MEMORY_ID: f4c8e2a1-6b3d-4e90-9c17-8a2d5e0b1c34
+      VECTOR_MEMORY_TOKEN: ${VECTOR_MEMORY_TOKEN:-concord-vector-dev}
+      ROUTERAI_API_BASE: ${ROUTERAI_API_BASE:-https://routerai.ru/api/v1}
+      ROUTERAI_API_KEY: ${ROUTERAI_API_KEY:-}
+      VECTOR_MEMORY_MODEL: ${VECTOR_MEMORY_MODEL:-baai/bge-m3}
+      VECTOR_MEMORY_DIMENSIONS: ${VECTOR_MEMORY_DIMENSIONS:-1024}
+    labels:
+      logging: concord
+    networks:
+      - default
+
   frontend:
     image: node:22-bookworm-slim
     container_name: concord-frontend-build
@@ -176,3 +197,4 @@ volumes:
   postgres_data:
   nginx_logs:
   loki_data:
+  vector_memory_data:

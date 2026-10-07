@@ -32,6 +32,7 @@ class SectionResource extends JsonResource
                     'user' => $vote->relationLoaded('user') ? [
                         'id' => $vote->user->id,
                         'name' => $vote->user->name,
+                        'avatar_url' => $vote->user->avatar_url,
                     ] : ['id' => $vote->user_id],
                     'vote' => $vote->vote?->value ?? $vote->vote,
                     'comment' => $isAuthor ? $vote->comment : null,
@@ -65,6 +66,7 @@ class SectionResource extends JsonResource
                     'id' => $p->user->id,
                     'name' => $p->user->name,
                     'email' => $p->user->email,
+                    'avatar_url' => $p->user->avatar_url,
                 ] : null,
             ])),
             'blocks' => $this->whenLoaded('blocks', fn () => $this->blocks->map(fn ($block) => [

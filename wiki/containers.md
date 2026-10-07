@@ -75,6 +75,17 @@ Datasource во внешней Grafana: `http://127.0.0.1:3101` или `http://h
 
 Нужен доступ к Docker socket (`/var/run/docker.sock`).
 
+## vector-memory (`concord-vector-memory`)
+
+Отдельная векторная память на SQLite. Файл `memory_{id}.sqlite` лежит в томе `vector_memory_data` и не попадает в PostgreSQL: эмбеддинги float32, полнотекст FTS5 и гибридный поиск cosine + FTS.
+
+- Порт хоста в dev: `8090`
+- Образ: `node:22-bookworm-slim` и расширение `sqlite-vec` (нужен glibc, не Alpine)
+- Laravel ходит сюда с `VECTOR_MEMORY_URL=http://vector-memory:8090`
+- Без `ROUTERAI_API_KEY` факты сохраняются, а поиск остаётся полнотекстовым
+
+API приложения: `/api/memory` под Sanctum.
+
 ## frontend (`concord-frontend`)
 
 Dev-сервер Vue 3 + Vite. Отдаёт SPA на порту `5173` и проксирует `/api` и `/sanctum` в Nginx (`http://nginx:80`).

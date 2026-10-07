@@ -1,0 +1,15 @@
+{
+  "name": "concord-vector-memory",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "sqlite-vec": "^0.1.7"
+  }
+}

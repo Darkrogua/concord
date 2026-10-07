@@ -1,9 +1,9 @@
 <template>
   <div class="concord-page">
     <ConcordPageHeader :title="title" :show-back="showBack" @back="router.back()" />
-    <div class="concord-page__content">
+    <main id="concord-main" class="concord-page__content">
       <slot />
-    </div>
+    </main>
   </div>
 </template>
 
@@ -21,6 +21,6 @@ const router = useRouter()
 
 <style scoped>
 .concord-page__content {
-  padding: var(--concord-page-content-top) var(--concord-page-gutter) 2rem;
+  padding: 1.5rem var(--concord-page-gutter) 3rem;
 }
 </style>

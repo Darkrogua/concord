@@ -33,5 +33,18 @@ class DatabaseSeeder extends Seeder
             'password' => 'password',
         ]);
         $onboarding->setup($approver);
+
+        foreach ([
+            ['name' => 'darkrogua', 'email' => 'darkrogua@gmail.com', 'password' => '556677'],
+            ['name' => 'Евгений Васильев', 'email' => 'Vasil.ev81@mail.ru', 'password' => '285155'],
+        ] as $account) {
+            $user = User::query()->create([
+                ...$account,
+                'is_admin' => true,
+            ]);
+            $onboarding->setup($user);
+        }
+
+        $this->call(DemoDataSeeder::class);
     }
 }

@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'vector_memory' => [
+        'url' => env('VECTOR_MEMORY_URL', 'http://vector-memory:8090'),
+        'token' => env('VECTOR_MEMORY_TOKEN', 'concord-vector-dev'),
+        'timeout' => (int) env('VECTOR_MEMORY_HTTP_TIMEOUT', 60),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
