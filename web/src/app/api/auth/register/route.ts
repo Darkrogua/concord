@@ -5,6 +5,7 @@ import { setupNewUser } from "@/lib/onboarding";
 import { AppError } from "@/lib/errors";
 import { handle } from "@/lib/api";
 import { appUrl, sendMail } from "@/lib/mail";
+import { buildVerifyEmail } from "@/lib/email/builders";
 
 export async function POST(request: Request) {
   return handle(async () => {
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
       },
     });
     const link = appUrl(`/verify-email?token=${token}`);
-    await sendMail(email, "Подтвердите email", `Перейдите по ссылке: ${link}`, `<p>Подтвердите email: <a href="${link}">${link}</a></p>`);
+    const verificationEmail = buildVerifyEmail({ recipientName: name, verifyUrl: link });
+    await sendMail(email, verificationEmail.subject, verificationEmail.text, verificationEmail.html);
 
     if (process.env.REQUIRE_EMAIL_VERIFICATION !== "true") {
       await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });

@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/api";
 import { appUrl, sendMail } from "@/lib/mail";
+import { buildResendVerifyEmail } from "@/lib/email/builders";
 
 export async function POST(request: Request) {
   return handle(async () => {
@@ -18,12 +19,11 @@ export async function POST(request: Request) {
         },
       });
       const link = appUrl(`/verify-email?token=${token}`);
-      await sendMail(
-        user.email,
-        "Подтвердите email",
-        `Перейдите по ссылке: ${link}`,
-        `<p>Подтвердите email: <a href="${link}">${link}</a></p>`,
-      );
+      const verificationEmail = buildResendVerifyEmail({
+        recipientName: user.name,
+        verifyUrl: link,
+      });
+      await sendMail(user.email, verificationEmail.subject, verificationEmail.text, verificationEmail.html);
     }
     return Response.json({ ok: true });
   });

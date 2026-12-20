@@ -31,7 +31,7 @@ export default function RegisterPage() {
       <form className="card auth-card" onSubmit={submit}>
         <div className="brand" style={{ marginBottom: 16 }}><span className="logo">C</span>Регистрация</div>
         {done ? (
-          <p>Проверьте почту и подтвердите email. В MVP письма доступны на странице <a href="/mailbox">/mailbox</a>.</p>
+          <p>Проверьте почту и подтвердите адрес. При локальной настройке копии писем можно посмотреть на <a href="/mailbox">/mailbox</a>.</p>
         ) : (
           <>
             <label className="field"><span>Имя</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} required /></label>

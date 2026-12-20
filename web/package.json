@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "email:previews": "tsx scripts/generate-email-previews.ts",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed"
   },

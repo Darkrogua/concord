@@ -1,6 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
-import { sendMail } from "./mail";
+import { sendMail, appUrl } from "./mail";
+import {
+  buildAgreementInvitationEmail,
+  buildDeadlineReminderEmail,
+  buildSectionUpdatedEmail,
+} from "./email/builders";
 
 export async function notifyUser(
   userId: string,
@@ -16,13 +21,31 @@ export async function notifyUser(
     data: { userId, type, title, message, data: (data as Prisma.InputJsonValue) ?? undefined },
   });
 
+  const agreementId = typeof data?.agreementId === "string" ? data.agreementId : undefined;
+  if (type === "deadline_reminder" && agreementId) {
+    const agreement = await prisma.agreement.findUnique({ where: { id: agreementId } });
+    if (agreement) {
+      const email = buildDeadlineReminderEmail({
+        recipientName: user.name,
+        agreementTitle: agreement.title,
+        deadline: agreement.deadline,
+        agreementUrl: appUrl(`/agreements/${agreement.id}`),
+      });
+      await sendMail(user.email, email.subject, email.text, email.html);
+      return;
+    }
+  }
+
   await sendMail(user.email, title, message);
 }
 
 export async function notifyAgreementPublished(agreementId: string) {
   const agreement = await prisma.agreement.findUnique({
     where: { id: agreementId },
-    include: { sections: { include: { participants: true } } },
+    include: {
+      author: true,
+      sections: { include: { participants: true } },
+    },
   });
   if (!agreement) return;
 
@@ -31,13 +54,26 @@ export async function notifyAgreementPublished(agreementId: string) {
   ];
 
   for (const userId of userIds) {
-    await notifyUser(
-      userId,
-      "agreement_published",
-      "Новое согласование",
-      `Вас пригласили согласовать «${agreement.title}».`,
-      { agreementId },
-    );
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) continue;
+
+    await prisma.notification.create({
+      data: {
+        userId,
+        type: "agreement_published",
+        title: "Новое согласование",
+        message: `Вас пригласили согласовать «${agreement.title}».`,
+        data: { agreementId } as Prisma.InputJsonValue,
+      },
+    });
+
+    const email = buildAgreementInvitationEmail({
+      recipientName: user.name,
+      agreementTitle: agreement.title,
+      agreementUrl: appUrl(`/agreements/${agreement.id}`),
+      authorName: agreement.author.name,
+    });
+    await sendMail(user.email, email.subject, email.text, email.html);
   }
 }
 
@@ -49,12 +85,25 @@ export async function notifySectionReset(sectionId: string) {
   if (!section) return;
 
   for (const participant of section.participants) {
-    await notifyUser(
-      participant.userId,
-      "section_updated",
-      "Нужно проголосовать повторно",
-      `Раздел «${section.name}» в «${section.agreement.title}» изменён, голоса сброшены.`,
-      { agreementId: section.agreementId, sectionId },
-    );
+    const user = await prisma.user.findUnique({ where: { id: participant.userId } });
+    if (!user) continue;
+
+    await prisma.notification.create({
+      data: {
+        userId: participant.userId,
+        type: "section_updated",
+        title: "Нужно проголосовать повторно",
+        message: `Раздел «${section.name}» в «${section.agreement.title}» изменён, голоса сброшены.`,
+        data: { agreementId: section.agreementId, sectionId } as Prisma.InputJsonValue,
+      },
+    });
+
+    const email = buildSectionUpdatedEmail({
+      recipientName: user.name,
+      agreementTitle: section.agreement.title,
+      sectionName: section.name,
+      agreementUrl: appUrl(`/agreements/${section.agreementId}`),
+    });
+    await sendMail(user.email, email.subject, email.text, email.html);
   }
 }

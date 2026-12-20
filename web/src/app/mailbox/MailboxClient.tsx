@@ -17,8 +17,8 @@ export default function MailboxClient() {
 
   return (
     <div className="page stack">
-      <h1>Почтовый ящик MVP</h1>
-      <p className="muted">Здесь появляются письма подтверждения, восстановления пароля и уведомления (только локальный режим).</p>
+      <h1>Предпросмотр исходящих писем</h1>
+      <p className="muted">Здесь появляются копии писем подтверждения, восстановления пароля и уведомлений (только локальный режим).</p>
       {error ? <p className="error">{error}</p> : null}
       {items.map((item) => (
         <article key={item.id} className="card">

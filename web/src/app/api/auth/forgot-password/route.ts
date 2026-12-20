@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/api";
 import { appUrl, sendMail } from "@/lib/mail";
+import { buildPasswordResetEmail } from "@/lib/email/builders";
 
 export async function POST(request: Request) {
   return handle(async () => {
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
         },
       });
       const link = appUrl(`/reset-password?token=${token}`);
-      await sendMail(user.email, "Восстановление пароля", `Ссылка: ${link}`, `<p><a href="${link}">Сбросить пароль</a></p>`);
+      const resetEmail = buildPasswordResetEmail({ recipientName: user.name, resetUrl: link });
+      await sendMail(user.email, resetEmail.subject, resetEmail.text, resetEmail.html);
     }
     return Response.json({ ok: true });
   });
