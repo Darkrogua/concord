@@ -18,7 +18,12 @@ export async function POST(request: Request) {
         },
       });
       const link = appUrl(`/verify-email?token=${token}`);
-      await sendMail(user.email, "Подтвердите email", `Перейдите по ссылке: ${link}`);
+      await sendMail(
+        user.email,
+        "Подтвердите email",
+        `Перейдите по ссылке: ${link}`,
+        `<p>Подтвердите email: <a href="${link}">${link}</a></p>`,
+      );
     }
     return Response.json({ ok: true });
   });

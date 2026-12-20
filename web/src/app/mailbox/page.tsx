@@ -1,32 +1,19 @@
-"use client";
+import { isPublicMailboxAllowed } from "@/lib/mail";
+import MailboxClient from "./MailboxClient";
 
-import { useEffect, useState } from "react";
-import { api, formatDate } from "@/lib/client";
-
-type Mail = { id: string; to: string; subject: string; text: string; createdAt: string };
+export const dynamic = "force-dynamic";
 
 export default function MailboxPage() {
-  const [items, setItems] = useState<Mail[]>([]);
-  const [error, setError] = useState("");
+  if (!isPublicMailboxAllowed()) {
+    return (
+      <div className="page stack">
+        <h1>Почтовый ящик недоступен</h1>
+        <p className="muted">
+          В этом окружении письма отправляются через SMTP. Проверяйте почтовый ящик получателя.
+        </p>
+      </div>
+    );
+  }
 
-  useEffect(() => {
-    api<{ data: Mail[] }>("/api/mailbox")
-      .then((data) => setItems(data.data))
-      .catch((err) => setError(err.message));
-  }, []);
-
-  return (
-    <div className="page stack">
-      <h1>Почтовый ящик MVP</h1>
-      <p className="muted">Здесь появляются письма подтверждения, восстановления пароля и уведомления.</p>
-      {error ? <p className="error">{error}</p> : null}
-      {items.map((item) => (
-        <article key={item.id} className="card">
-          <div className="spread"><strong>{item.subject}</strong><span className="muted">{formatDate(item.createdAt)}</span></div>
-          <p className="muted">{item.to}</p>
-          <pre style={{ whiteSpace: "pre-wrap" }}>{item.text}</pre>
-        </article>
-      ))}
-    </div>
-  );
+  return <MailboxClient />;
 }

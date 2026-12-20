@@ -7,6 +7,7 @@ services:
       DATABASE_URL: file:/app/data/concord.db
       SESSION_SECRET: concord-mvp-compose-secret
       APP_URL: http://localhost:3000
+      # Локально: без SMTP_HOST письма в БД и на /mailbox. На сервере задайте SMTP_* и MAIL_PREVIEW=false.
       SMTP_FROM: Concord <noreply@concord.local>
       UPLOAD_DIR: /app/data/uploads
       REQUIRE_EMAIL_VERIFICATION: "true"
