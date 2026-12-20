@@ -1,12 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/client";
+import { api, initials } from "@/lib/client";
+import { IconChevronLeft, IconPlus, IconSearch, IconTrash } from "@/components/Icons";
 
-type Group = { id: string; name: string; users: { id: string; name: string; email: string }[] };
+type Group = { id: string; name: string; users: { id: string; name: string }[] };
 type Hit = { id: string; name: string; email: string };
 
 export default function GroupsPage() {
+  const router = useRouter();
   const [groups, setGroups] = useState<Group[]>([]);
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
@@ -18,46 +21,130 @@ export default function GroupsPage() {
     setGroups(data.data);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load().catch(() => {});
+  }, []);
 
   return (
     <div>
-      <header className="header"><div className="brand">Группы участников</div></header>
+      <header className="header">
+        <div className="header-inner">
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="icon-btn" onClick={() => router.push("/settings")} aria-label="Назад">
+              <IconChevronLeft size={22} />
+            </button>
+            <h1 className="header-title">Группы участников</h1>
+          </div>
+        </div>
+      </header>
+
       <div className="page stack">
         <div className="card row">
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Название группы" />
-          <button className="btn btn-primary" onClick={async () => { await api("/api/user-groups", { method: "POST", body: JSON.stringify({ name }) }); setName(""); await load(); }}>Создать</button>
+          <input
+            className="input"
+            style={{ flex: 1 }}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Название новой группы (например: Юристы)"
+          />
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={!name.trim()}
+            onClick={async () => {
+              await api("/api/user-groups", { method: "POST", body: JSON.stringify({ name, userIds: [] }) });
+              setName("");
+              await load();
+            }}
+          >
+            <IconPlus size={15} /> Создать
+          </button>
         </div>
+
         {groups.map((group) => (
-          <article key={group.id} className="card stack">
-            <div className="spread">
-              <strong>{group.name}</strong>
-              <button className="btn btn-danger" onClick={async () => { await api(`/api/user-groups/${group.id}`, { method: "DELETE" }); await load(); }}>Удалить</button>
-            </div>
-            {group.users.map((user) => (
-              <div key={user.id} className="spread">
-                <span>{user.name}</span>
-                <button className="btn btn-ghost" onClick={async () => {
-                  await api(`/api/user-groups/${group.id}`, { method: "PUT", body: JSON.stringify({ userIds: group.users.filter((item) => item.id !== user.id).map((item) => item.id) }) });
+          <article key={group.id} className="section-strip-card">
+            <div className="section-strip-header">
+              <span className="section-strip-title">{group.name}</span>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={async () => {
+                  await api(`/api/user-groups/${group.id}`, { method: "DELETE" });
                   await load();
-                }}>Убрать</button>
-              </div>
-            ))}
-            <div className="row">
-              <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти пользователя" />
-              <button className="btn btn-secondary" onClick={async () => {
-                setActive(group.id);
-                const data = await api<{ data: Hit[] }>(`/api/users/search?q=${encodeURIComponent(query)}`);
-                setHits(data.data);
-              }}>Найти</button>
+                }}
+              >
+                <IconTrash size={14} /> Удалить
+              </button>
             </div>
-            {active === group.id ? hits.map((hit) => (
-              <button key={hit.id} className="btn btn-ghost" onClick={async () => {
-                const ids = [...new Set([...group.users.map((user) => user.id), hit.id])];
-                await api(`/api/user-groups/${group.id}`, { method: "PUT", body: JSON.stringify({ userIds: ids }) });
-                await load();
-              }}>Добавить {hit.name}</button>
-            )) : null}
+
+            <div className="section-strip-body stack-sm">
+              {group.users.length === 0 ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Участников пока нет</p> : null}
+              {group.users.map((user) => (
+                <div key={user.id} className="spread" style={{ padding: "6px 0", borderBottom: "1px solid var(--concord-border)" }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <span className="avatar-circle avatar-circle-tint">{initials(user.name)}</span>
+                    <strong style={{ fontSize: 14 }}>{user.name}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={async () => {
+                      await api(`/api/user-groups/${group.id}`, {
+                        method: "PUT",
+                        body: JSON.stringify({ userIds: group.users.filter((item) => item.id !== user.id).map((item) => item.id) }),
+                      });
+                      await load();
+                    }}
+                  >
+                    Убрать
+                  </button>
+                </div>
+              ))}
+
+              <div className="row" style={{ marginTop: 6 }}>
+                <input
+                  className="input"
+                  style={{ flex: 1 }}
+                  value={active === group.id ? query : ""}
+                  onFocus={() => setActive(group.id)}
+                  onChange={(e) => {
+                    setActive(group.id);
+                    setQuery(e.target.value);
+                  }}
+                  placeholder="Найти пользователя"
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={async () => {
+                    setActive(group.id);
+                    const data = await api<{ data: Hit[] }>(`/api/users/search?q=${encodeURIComponent(query)}`);
+                    setHits(data.data);
+                  }}
+                >
+                  <IconSearch size={15} /> Найти
+                </button>
+              </div>
+
+              {active === group.id && hits.length > 0 ? (
+                <div className="row">
+                  {hits.map((hit) => (
+                    <button
+                      key={hit.id}
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={async () => {
+                        const ids = [...new Set([...group.users.map((user) => user.id), hit.id])];
+                        await api(`/api/user-groups/${group.id}`, { method: "PUT", body: JSON.stringify({ userIds: ids }) });
+                        await load();
+                      }}
+                    >
+                      <IconPlus size={14} /> {hit.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </article>
         ))}
       </div>
