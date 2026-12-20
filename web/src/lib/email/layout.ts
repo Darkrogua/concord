@@ -21,12 +21,12 @@ export type ConcordEmailOptions = {
 };
 
 const BRAND = "Concord";
-const PRIMARY = "#2563eb";
-const BG = "#f6f8fb";
+const PRIMARY = "#0100ff";
+const BG = "#f7f7f7";
 const SURFACE = "#ffffff";
-const TEXT = "#1f2937";
-const SECONDARY = "#667085";
-const BORDER = "#e6eaf0";
+const TEXT = "#11131a";
+const SECONDARY = "#666666";
+const BORDER = "#dedede";
 
 function greeting(name?: string | null): string {
   const trimmed = name?.trim();

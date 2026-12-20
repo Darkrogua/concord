@@ -23,7 +23,7 @@ describe("шаблоны писем Concord", () => {
     });
     expect(html).toContain("Сменить пароль");
     expect(html).toContain("https://example.com/reset?token=abc");
-    expect(html).toContain("#2563eb");
+    expect(html).toContain("#0100ff");
     expect(text).toContain("Сменить пароль");
     expect(text).toContain("действительна 1 час");
     expect(text).not.toMatch(/MVP/i);
