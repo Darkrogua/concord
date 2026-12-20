@@ -1307,3 +1307,17 @@ h1, h2, h3, h4 {
 .markdown-body p { margin: 0 0 8px; line-height: 1.55; }
 .markdown-body p:last-child { margin-bottom: 0; }
 .markdown-body ul, .markdown-body ol { padding-left: 20px; margin: 6px 0; }
+
+/* Responsive fixes */
+.bottom-nav-item > span { white-space: nowrap; }
+@media (max-width: 959px) {
+  .header-create { display: none !important; }
+  .header-title { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottom-nav-item { font-size: 10px; gap: 2px; }
+  .bottom-nav-item > .header-title-truncate { max-width: 70px !important; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 960px) {
+  .nav-profile-pill { width: auto; }
+  .bottom-nav-item-profile > .header-title-truncate { max-width: none !important; flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+}
+

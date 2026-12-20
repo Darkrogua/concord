@@ -159,7 +159,7 @@ export default function AgreementsPage() {
             >
               <IconMore size={20} />
             </button>
-            <Link href="/agreements/new" className="btn btn-primary btn-sm">
+            <Link href="/agreements/new" className="btn btn-primary btn-sm header-create">
               <IconPlus size={16} />
               Создать
             </Link>
