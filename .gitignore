@@ -1,22 +1,18 @@
-# Backend
+# App
+web/node_modules/
+web/.next/
+web/uploads/
+web/.env
+web/.env.local
+web/dev.db
+web/prisma/dev.db
+web/uploads/
+
+# Legacy leftovers
 backend/vendor/
 backend/node_modules/
-backend/.env
-backend/.env.backup
-backend/.phpunit.result.cache
-backend/storage/*.key
-backend/storage/logs/*
-backend/storage/framework/cache/*
-backend/storage/framework/sessions/*
-backend/storage/framework/views/*
-backend/bootstrap/cache/*
-
-# Frontend
 frontend/node_modules/
 frontend/dist/
-frontend/.env
-frontend/.env.local
-frontend/.env.*.local
 
 # IDE
 .idea/

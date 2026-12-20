@@ -1,38 +1,52 @@
-# Concord - Система согласования документов
+# Concord — сервис согласований
 
-Система для согласования документов через голосование.
+MVP системы согласования документов. Автор собирает согласование из разделов и блоков, назначает согласователей и запускает голосование. Участники отвечают «Да» или «Нет»; при отказе комментарий обязателен.
 
 ## Стек
 
-- **Backend**: Laravel 13, Filament 4, Sanctum
-- **Frontend**: Vue 3, Vite, PrimeVue
-- **База данных**: PostgreSQL 16
-- **Очереди / кэш**: Redis 7
-- **Логи**: Loki + Promtail (Grafana — отдельный инстанс)
+- **Приложение**: Next.js 15, React 19, TypeScript
+- **База данных**: SQLite, Prisma
+- **Почта**: встроенный ящик `/mailbox`, при необходимости SMTP
+- **Файлы**: локальное хранилище
 
-## Быстрый старт
+Стек выбран вместо прежних Laravel + Vue, чтобы MVP поднимался одной командой Docker Compose, без отдельного PHP-окружения, очередей Redis и ключа PrimeVue. Бизнес-логика, русскоязычный интерфейс и решения UI из Figma/ветки `john` сохранены.
+
+Документация продукта лежит в [`concord/`](concord/).
+
+## Запуск
 
 ```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-docker compose up -d --build
-docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate --seed
-docker compose exec app php artisan filament:assets
+docker compose up --build
 ```
 
-- SPA: http://localhost:5173
-- API и админка: http://localhost:8080/admin
-- Письма: http://localhost:8025
-- Loki API: http://localhost:3101
+После старта:
 
-Grafana в этот compose не входит. В существующем инстансе добавьте datasource Loki:
+- приложение: http://localhost:3000
+- письма: http://localhost:3000/mailbox
 
-- Grafana на хосте: `http://127.0.0.1:3101`
-- Grafana в Docker на том же хосте: `http://host.docker.internal:3101`
+Демо-пользователи, пароль `password`:
 
-Дашборд: импорт `docker/grafana/dashboards/concord-logs.json`.
+- `author@concord.local`
+- `approver@concord.local`
+- `lawyer@concord.local`
 
-Логи приложения пишутся в JSON (`backend/storage/logs/laravel.json.log` и stderr контейнеров). Promtail собирает логи Docker, Laravel и Nginx и отправляет в Loki.
+Регистрация требует подтверждения email. Ссылку можно открыть из `/mailbox`.
 
-Документация: [wiki/](wiki/) (инфраструктура), папка `concord/` (продукт).
+## Локальная разработка без Docker
+
+Нужен Node.js 22.
+
+```bash
+cd web
+cp .env.example .env
+npm install
+npx prisma migrate deploy
+npx prisma db seed
+npm run dev
+```
+
+Проверка бизнес-правил:
+
+```bash
+cd web && npm test
+```

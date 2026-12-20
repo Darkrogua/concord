@@ -1,0 +1,277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  passwordHash     String
+  emailVerifiedAt  DateTime?
+  theme            String    @default("light")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  signatures         Signature[]
+  projects           Project[]
+  authoredAgreements Agreement[]         @relation("AgreementAuthor")
+  participations     SectionParticipant[]
+  votes              Vote[]
+  userGroups         UserGroup[]
+  groupMemberships   UserGroupMember[]
+  agreementGroups    AgreementGroup[]
+  favorites          Favorite[]
+  notifications      Notification[]
+  activityLogs       ActivityLog[]
+  tokens             AuthToken[]
+}
+
+model Signature {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agreements     Agreement[]
+  participations SectionParticipant[]
+  votes          Vote[]
+  activityLogs   ActivityLog[]
+
+  @@index([userId, isActive])
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agreements Agreement[]
+}
+
+model Agreement {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  authorId    String
+  signatureId String
+  projectId   String?
+  deadline    DateTime
+  publishDate DateTime?
+  status      String    @default("draft")
+  isApproved  Boolean?
+  completedAt DateTime?
+  publicToken String?   @unique
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  author    User       @relation("AgreementAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  signature Signature  @relation(fields: [signatureId], references: [id])
+  project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  sections  Section[]
+  favorites Favorite[]
+
+  @@index([authorId, status])
+  @@index([deadline, publishDate])
+  @@index([projectId])
+}
+
+model Section {
+  id                        String    @id @default(cuid())
+  agreementId               String
+  name                      String
+  order                     Int       @default(0)
+  completionCondition       String    @default("all")
+  showResultsBeforeVote     Boolean   @default(false)
+  participantsSeeEachOther  Boolean   @default(true)
+  isApproved                Boolean?
+  approvedAt                DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  agreement    Agreement            @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  participants SectionParticipant[]
+  blocks       InformationBlock[]
+  votes        Vote[]
+
+  @@index([agreementId, order])
+}
+
+model SectionParticipant {
+  id          String   @id @default(cuid())
+  sectionId   String
+  userId      String
+  signatureId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signature Signature @relation(fields: [signatureId], references: [id])
+
+  @@unique([sectionId, userId, signatureId])
+  @@index([sectionId, userId])
+}
+
+model InformationBlock {
+  id        String   @id @default(cuid())
+  sectionId String
+  type      String
+  title     String?
+  content   Json
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  section Section      @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  files   StoredFile[]
+}
+
+model StoredFile {
+  id        String   @id @default(cuid())
+  blockId   String
+  name      String
+  path      String
+  size      Int
+  mimeType  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  block InformationBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+}
+
+model Vote {
+  id          String   @id @default(cuid())
+  sectionId   String
+  userId      String
+  signatureId String
+  vote        String
+  comment     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signature Signature @relation(fields: [signatureId], references: [id])
+
+  @@unique([sectionId, userId, signatureId])
+  @@index([sectionId, userId])
+}
+
+model UserGroup {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members UserGroupMember[]
+}
+
+model UserGroupMember {
+  id          String   @id @default(cuid())
+  userGroupId String
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  group UserGroup @relation(fields: [userGroupId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userGroupId, userId])
+}
+
+model AgreementGroup {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  slug      String?
+  filters   Json
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id          String   @id @default(cuid())
+  userId      String
+  agreementId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, agreementId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  signatureId String?
+  action      String
+  modelType   String
+  modelId     String
+  changes     Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  signature Signature? @relation(fields: [signatureId], references: [id], onDelete: SetNull)
+
+  @@index([modelType, modelId])
+  @@index([userId, createdAt])
+}
+
+model MailMessage {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  text      String
+  html      String?
+  createdAt DateTime @default(now())
+}
+
+model AuthToken {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
