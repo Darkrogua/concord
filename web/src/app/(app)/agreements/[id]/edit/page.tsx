@@ -1,5 +1,7 @@
 "use client";
 
+import { DateTimePicker } from "@/components/DatePicker";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
@@ -151,26 +153,24 @@ export default function EditAgreementPage() {
               />
             </label>
             <div className="row">
-              <label className="field" style={{ flex: 1, minWidth: 210 }}>
+              <div className="field" style={{ flex: 1, minWidth: 210 }}>
                 <span>Дедлайн</span>
-                <input
-                  className="input"
-                  type="datetime-local"
-                  value={toLocal(item.deadline)}
-                  onChange={(e) => setItem({ ...item, deadline: new Date(e.target.value).toISOString() })}
+                <DateTimePicker
+                  aria-label="Дедлайн"
+                  value={item.deadline ? toLocal(item.deadline) : ""}
+                  onChange={(value) => setItem({ ...item, deadline: value ? new Date(value).toISOString() : "" })}
                 />
-              </label>
-              <label className="field" style={{ flex: 1, minWidth: 210 }}>
+              </div>
+              <div className="field" style={{ flex: 1, minWidth: 210 }}>
                 <span>Отложенная публикация (необязательно)</span>
-                <input
-                  className="input"
-                  type="datetime-local"
+                <DateTimePicker
+                  aria-label="Отложенная публикация (необязательно)"
                   value={item.publishDate ? toLocal(item.publishDate) : ""}
-                  onChange={(e) =>
-                    setItem({ ...item, publishDate: e.target.value ? new Date(e.target.value).toISOString() : null })
+                  onChange={(value) =>
+                    setItem({ ...item, publishDate: value ? new Date(value).toISOString() : null })
                   }
                 />
-              </label>
+              </div>
             </div>
             <div>
               <button

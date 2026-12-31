@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AppSelect } from "@/components/Select";
 import { FilterTabs } from "@/components/FilterTabs";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -311,20 +312,21 @@ export default function AgreementsPage() {
               </button>
             ) : null}
           </div>
-          <label className="row" style={{ gap: 8, fontSize: 13, color: "var(--concord-secondary)" }}>
+          <div className="row" style={{ gap: 8, fontSize: 13, color: "var(--concord-secondary)" }}>
             <span>Сортировать по</span>
-            <select
-              className="select"
+            <AppSelect
+              className="appselect-compact"
+              aria-label="Сортировать по"
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              style={{ width: "auto", padding: "7px 12px", fontSize: 13, borderRadius: 10 }}
-            >
-              <option value="newest">Сначала новые</option>
-              <option value="oldest">Сначала старые</option>
-              <option value="deadline">По сроку</option>
-              <option value="activity">По активности</option>
-            </select>
-          </label>
+              onValueChange={setSort}
+              options={[
+                { value: "newest", label: "Сначала новые" },
+                { value: "oldest", label: "Сначала старые" },
+                { value: "deadline", label: "По сроку" },
+                { value: "activity", label: "По активности" },
+              ]}
+            />
+          </div>
         </div>
 
         {listLoading ? (

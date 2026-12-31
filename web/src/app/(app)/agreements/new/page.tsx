@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { DateTimePicker } from "@/components/DatePicker";
+import { AppSelect } from "@/components/Select";
 import { IconChevronLeft, IconPlus } from "@/components/Icons";
 
 type Project = { id: string; name: string };
@@ -92,26 +94,20 @@ export default function NewAgreementPage() {
           </label>
 
           <div className="row" style={{ alignItems: "flex-start" }}>
-            <label className="field" style={{ flex: 1, minWidth: 220 }}>
+            <div className="field" style={{ flex: 1, minWidth: 220 }}>
               <span>Срок согласования (дедлайн)</span>
-              <input
-                className="input"
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                required
-              />
-            </label>
+              <DateTimePicker value={deadline} onChange={setDeadline} required aria-label="Срок согласования (дедлайн)" />
+            </div>
 
-            <label className="field" style={{ flex: 1, minWidth: 220 }}>
+            <div className="field" style={{ flex: 1, minWidth: 220 }}>
               <span>Проект</span>
-              <select className="select" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-                <option value="">Без проекта</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
+              <AppSelect
+                value={projectId}
+                onValueChange={setProjectId}
+                aria-label="Проект"
+                options={[{ value: "", label: "Без проекта" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+              />
+            </div>
           </div>
 
           {error ? <p className="error">{error}</p> : null}
