@@ -5,10 +5,11 @@ import { toUserInput, userNow, fromUserInput, isPublicationAfterDeadline, PUBLIC
 import { useUserTimezone } from "@/lib/timezone-client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { IconCheck, IconChevronLeft, IconPlus, IconSearch, IconTrash } from "@/components/Icons";
 import { UserAvatar } from "@/components/UserAvatar";
+import { ToastStack } from "@/components/Toast";
 
 type UserHit = { id: string; name: string; email: string; photo?: string | null; signatureId?: string };
 type Group = { id: string; name: string; users: { id: string; name: string; photo?: string | null }[] };
@@ -62,6 +63,95 @@ export default function EditAgreementPage() {
   const [hits, setHits] = useState<UserHit[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [pendingDeletes, setPendingDeletes] = useState<{ id: string; until: number }[]>([]);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const pendingRef = useRef<{ id: string; until: number }[]>([]);
+  const flushedRef = useRef(new Set<string>());
+
+  function setPending(next: { id: string; until: number }[]) {
+    pendingRef.current = next;
+    setPendingDeletes(next);
+  }
+
+  function deleteSectionNow(sectionId: string, keepalive = false) {
+    if (flushedRef.current.has(sectionId)) return Promise.resolve();
+    flushedRef.current.add(sectionId);
+    return fetch("/api/sections/" + sectionId, {
+      method: "DELETE",
+      credentials: "include",
+      keepalive,
+    }).then(async (response) => {
+      if (!response.ok) {
+        flushedRef.current.delete(sectionId);
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || "Не удалось удалить раздел");
+      }
+    });
+  }
+
+  function flushPendingDeletes() {
+    const ids = pendingRef.current.map((item) => item.id);
+    pendingRef.current = [];
+    for (const sectionId of ids) {
+      deleteSectionNow(sectionId, true).catch(() => {});
+    }
+  }
+
+  useEffect(() => {
+    const onHide = () => flushPendingDeletes();
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      flushPendingDeletes();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (pendingDeletes.length === 0) return;
+    const timer = setInterval(() => setNowTick(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [pendingDeletes.length]);
+
+  useEffect(() => {
+    const due = pendingDeletes.filter((item) => item.until <= nowTick);
+    if (due.length === 0) return;
+    setPending(pendingDeletes.filter((item) => item.until > nowTick));
+    for (const item of due) {
+      deleteSectionNow(item.id)
+        .then(() => load())
+        .catch((err) => {
+          setError(err instanceof Error ? err.message : "Не удалось удалить раздел");
+          load().catch(() => {});
+        });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowTick, pendingDeletes]);
+
+  function sectionHasContent(section: Agreement["sections"][number]) {
+    const defaultName = /^Раздел \d+$/.test(section.name.trim());
+    return !defaultName || section.blocks.length > 0 || section.participants.length > 0;
+  }
+
+  async function requestDeleteSection(section: Agreement["sections"][number]) {
+    setError("");
+    if (!sectionHasContent(section)) {
+      try {
+        await api("/api/sections/" + section.id, { method: "DELETE" });
+        await load();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Не удалось удалить раздел");
+      }
+      return;
+    }
+    if (pendingRef.current.some((item) => item.id === section.id)) return;
+    setNowTick(Date.now());
+    setPending([...pendingRef.current, { id: section.id, until: Date.now() + 5000 }]);
+  }
+
+  function undoDeleteSection(sectionId: string) {
+    setPending(pendingRef.current.filter((item) => item.id !== sectionId));
+  }
 
   async function load() {
     const data = await api<{ data: Agreement }>(`/api/agreements/${id}`);
@@ -223,17 +313,14 @@ export default function EditAgreementPage() {
         )}
 
         {/* Sections */}
-        {item.sections.map((section, sIdx) => (
+        {item.sections.filter((section) => !pendingDeletes.some((pending) => pending.id === section.id)).map((section, sIdx) => (
           <div key={section.id} className="section-strip-card">
             <div className="section-strip-header">
               <span className="section-strip-title">Раздел {sIdx + 1}</span>
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
-                onClick={async () => {
-                  await api(`/api/sections/${section.id}`, { method: "DELETE" });
-                  await load();
-                }}
+                onClick={() => requestDeleteSection(section)}
               >
                 <IconTrash size={14} /> Удалить раздел
               </button>
@@ -592,6 +679,15 @@ export default function EditAgreementPage() {
           )}
         </div>
       </div>
+      <ToastStack
+        items={pendingDeletes.map((pending) => ({
+          id: pending.id,
+          message: "Раздел удалён",
+          seconds: Math.max(0, Math.ceil((pending.until - nowTick) / 1000)),
+          actionLabel: "Отменить",
+          onAction: () => undoDeleteSection(pending.id),
+        }))}
+      />
     </div>
   );
 }
