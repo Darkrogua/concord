@@ -33,7 +33,7 @@ export default function SettingsPage() {
       </header>
 
       <div className="page stack">
-        <Link href="/groups" className="card spread">
+        <Link href="/groups" className="card spread settings-link">
           <div className="row" style={{ gap: 12 }}>
             <span className="avatar-circle avatar-circle-tint"><IconUsers size={18} /></span>
             <div>
@@ -44,7 +44,7 @@ export default function SettingsPage() {
           <IconChevronRight size={18} className="muted" />
         </Link>
 
-        <Link href="/profile" className="card spread">
+        <Link href="/profile" className="card spread settings-link">
           <div className="row" style={{ gap: 12 }}>
             <span className="avatar-circle avatar-circle-tint"><IconUser size={18} /></span>
             <div>

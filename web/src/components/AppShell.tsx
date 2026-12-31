@@ -28,6 +28,7 @@ type User = {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const hideMobileNav = pathname === "/agreements/new" || /^\/agreements\/[^/]+\/edit\/?$/.test(pathname);
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [unread, setUnread] = useState(0);
@@ -93,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const signatures = user.signatures || [];
 
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (hideMobileNav ? " app-shell-editor" : "")}>
       <nav className="bottom-nav" aria-label="Основная навигация">
         <div className="nav-brand-desktop">
           <Link href="/agreements" className="brand">
@@ -107,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`bottom-nav-item ${pathname.startsWith("/agreements") && pathname !== "/agreements/new" ? "active" : ""}`}
         >
           <span className="nav-icon-wrap">
-            <IconHome size={20} />
+            <IconHome size={22} />
             {incomingCount > 0 ? <span className="nav-badge">{incomingCount > 99 ? "99+" : incomingCount}</span> : null}
           </span>
           <span>Главная</span>
@@ -118,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`bottom-nav-item ${pathname.startsWith("/settings") || pathname.startsWith("/groups") ? "active" : ""}`}
         >
           <span className="nav-icon-wrap">
-            <IconSettings size={20} />
+            <IconSettings size={22} />
           </span>
           <span>Настройки</span>
         </Link>
@@ -130,9 +131,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Новый проект"
         >
           <span className="nav-plus-circle">
-            <IconPlus size={19} />
+            <IconPlus size={22} />
           </span>
-          <span>Новый проект</span>
+          <span className="nav-label-desktop">Новый проект</span>
+          <span className="nav-label-mobile">Создать</span>
         </button>
 
         <Link
@@ -140,10 +142,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`bottom-nav-item ${pathname.startsWith("/notifications") ? "active" : ""}`}
         >
           <span className="nav-icon-wrap">
-            <IconBell size={20} />
+            <IconBell size={22} />
             {unread > 0 ? <span className="nav-badge">{unread > 99 ? "99+" : unread}</span> : null}
           </span>
-          <span>Уведомления</span>
+          <span className="nav-label-desktop">Уведомления</span>
+          <span className="nav-label-mobile">События</span>
         </Link>
 
         <button

@@ -1696,3 +1696,133 @@ h1, h2, h3, h4 {
   width: 52px;
   height: 52px;
 }
+
+
+/* ===== Mobile bottom navigation: equal columns, aligned icons and labels ===== */
+.nav-label-mobile { display: none; }
+
+@media (max-width: 959px) {
+  .app-shell {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  .app-shell.app-shell-editor {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell.app-shell-editor > .bottom-nav {
+    display: none;
+  }
+
+  .app-shell > .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+  }
+
+  .app-shell .bottom-nav-item {
+    min-width: 0;
+    width: 100%;
+    gap: 2px;
+    padding: 6px 2px;
+    border-radius: 0;
+    background: none;
+    color: var(--concord-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 14px;
+  }
+
+  .app-shell .bottom-nav-item:hover {
+    background: none;
+    color: var(--concord-secondary);
+  }
+
+  .app-shell .bottom-nav-item.active,
+  .app-shell .bottom-nav-item.active:hover {
+    background: none;
+    color: var(--concord-primary);
+    font-weight: 600;
+  }
+
+  .app-shell .bottom-nav-item > span:last-child {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .app-shell .bottom-nav-item > .header-title-truncate {
+    max-width: 100% !important;
+  }
+
+  .app-shell .nav-label-desktop { display: none; }
+  .app-shell .nav-label-mobile { display: block; }
+
+  .app-shell .nav-icon-wrap,
+  .app-shell .bottom-nav-item-create .nav-plus-circle {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-shell .nav-icon-wrap > svg,
+  .app-shell .bottom-nav-item-create .nav-plus-circle > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .app-shell .bottom-nav-item-create .nav-plus-circle,
+  .app-shell .bottom-nav-item-create:hover .nav-plus-circle {
+    background: transparent;
+    color: inherit;
+    border-radius: 0;
+  }
+
+  .app-shell .nav-profile-pill,
+  .app-shell .bottom-nav-item.active .nav-profile-pill,
+  .app-shell .bottom-nav-item:hover .nav-profile-pill {
+    height: 24px;
+    flex: 0 0 24px;
+    padding: 0;
+    gap: 2px;
+    background: transparent;
+    color: inherit;
+    border-radius: 0;
+  }
+
+  .app-shell .nav-profile-pill .avatar-circle {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .app-shell .nav-profile-pill > svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .settings-link > .row {
+    flex-wrap: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .settings-link > .row > div {
+    min-width: 0;
+  }
+
+  .settings-link > svg {
+    flex: 0 0 auto;
+  }
+}
