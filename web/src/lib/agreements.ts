@@ -23,7 +23,7 @@ const agreementInclude = {
     include: {
       participants: { include: { user: true, signature: true } },
       blocks: { orderBy: { order: "asc" as const }, include: { files: true } },
-      votes: { include: { user: true } },
+      votes: { include: { user: true, signature: true } },
     },
   },
 };
@@ -161,7 +161,7 @@ export async function serializeAgreement(
     isAuthor,
     isFavorite: favorite,
     isGuest: !viewerId,
-    author: { id: agreement.author.id, name: agreement.author.name },
+    author: { id: agreement.author.id, name: agreement.author.name, photo: agreement.signature.photo },
     signature: agreement.signature,
     project: agreement.project,
     sections: agreement.sections.map((section) => {
@@ -205,7 +205,13 @@ export async function serializeAgreement(
               id: participant.id,
               userId: participant.userId,
               signatureId: participant.signatureId,
-              user: { id: participant.user.id, name: participant.user.name, email: participant.user.email },
+              photo: participant.signature.photo,
+              user: {
+                id: participant.user.id,
+                name: participant.user.name,
+                email: participant.user.email,
+                photo: participant.signature.photo,
+              },
             })),
         blocks: section.blocks.map((block) => ({
           id: block.id,
@@ -226,7 +232,8 @@ export async function serializeAgreement(
               .filter((vote) => showOthers || vote.userId === viewerId)
               .map((vote) => ({
                 id: vote.id,
-                user: { id: vote.user.id, name: vote.user.name },
+                user: { id: vote.user.id, name: vote.user.name, photo: vote.signature.photo },
+                photo: vote.signature.photo,
                 vote: vote.vote,
                 comment: isAuthor ? vote.comment : vote.userId === viewerId ? vote.comment : null,
                 isOwn: vote.userId === viewerId,

@@ -2,11 +2,12 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, initials } from "@/lib/client";
+import { api } from "@/lib/client";
 import { IconCheck, IconChevronLeft, IconPlus, IconSearch, IconTrash } from "@/components/Icons";
+import { UserAvatar } from "@/components/UserAvatar";
 
-type UserHit = { id: string; name: string; email: string; signatureId?: string };
-type Group = { id: string; name: string; users: { id: string; name: string }[] };
+type UserHit = { id: string; name: string; email: string; photo?: string | null; signatureId?: string };
+type Group = { id: string; name: string; users: { id: string; name: string; photo?: string | null }[] };
 type Agreement = {
   id: string;
   title: string;
@@ -20,7 +21,7 @@ type Agreement = {
     name: string;
     showResultsBeforeVote: boolean;
     participantsSeeEachOther: boolean;
-    participants: { userId: string; user: { name: string; email: string } }[];
+    participants: { userId: string; photo?: string | null; user: { name: string; email: string; photo?: string | null } }[];
     blocks: {
       id: string;
       type: string;
@@ -290,9 +291,12 @@ export default function EditAgreementPage() {
                         fontWeight: 600,
                       }}
                     >
-                      <span className="avatar-circle" style={{ width: 22, height: 22, fontSize: 10 }}>
-                        {initials(p.user.name)}
-                      </span>
+                      <UserAvatar
+                        name={p.user.name}
+                        photo={p.photo ?? p.user.photo}
+                        className="avatar-circle"
+                        style={{ width: 22, height: 22, fontSize: 10 }}
+                      />
                       {p.user.name}
                       <button
                         type="button"
@@ -354,7 +358,7 @@ export default function EditAgreementPage() {
                           await load();
                         }}
                       >
-                        <IconPlus size={14} /> {hit.name}
+                        <UserAvatar name={hit.name} photo={hit.photo} className="avatar-circle" style={{ width: 20, height: 20, fontSize: 10 }} /> {hit.name}
                       </button>
                     ))}
                   </div>

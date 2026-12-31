@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { handle } from "@/lib/api";
+import { signaturePhotoMap } from "@/lib/signature-avatar";
 
 export async function GET() {
   return handle(async () => {
@@ -11,6 +12,7 @@ export async function GET() {
       include: { members: { include: { user: true } } },
       orderBy: { name: "asc" },
     });
+    const photos = await signaturePhotoMap(groups.flatMap((group) => group.members.map((m) => m.userId)));
     return Response.json({
       data: groups.map((group) => ({
         id: group.id,
@@ -19,6 +21,7 @@ export async function GET() {
           id: member.user.id,
           name: member.user.name,
           email: member.user.email,
+          photo: photos.get(member.userId) ?? null,
         })),
       })),
     });

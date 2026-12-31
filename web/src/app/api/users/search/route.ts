@@ -20,12 +20,16 @@ export async function GET(request: Request) {
       include: { signatures: true },
     });
     return Response.json({
-      data: users.map((user) => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        signatureId: user.signatures.find((item) => item.isActive)?.id ?? user.signatures[0]?.id,
-      })),
+      data: users.map((user) => {
+        const sig = user.signatures.find((item) => item.isActive) ?? user.signatures[0];
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          photo: sig?.photo ?? null,
+          signatureId: sig?.id,
+        };
+      }),
     });
   });
 }

@@ -2,14 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, initials } from "@/lib/client";
+import { api } from "@/lib/client";
 import { IconPlus } from "@/components/Icons";
+import { UserAvatar } from "@/components/UserAvatar";
+import { PhotoCropper } from "@/components/PhotoCropper";
 
 type User = {
   name: string;
   email: string;
   theme: string;
-  signatures: { id: string; name: string; isActive: boolean }[];
+  signatures: { id: string; name: string; photo?: string | null; isActive: boolean }[];
 };
 
 export default function ProfilePage() {
@@ -19,6 +21,44 @@ export default function ProfilePage() {
   const [signature, setSignature] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
+  const [photoFor, setPhotoFor] = useState<{ id: string; name: string; photo?: string | null } | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
+
+  async function savePhoto(id: string, blob: Blob) {
+    setPhotoUploading(true);
+    setPhotoError("");
+    try {
+      const form = new FormData();
+      form.append("file", blob, "avatar.jpg");
+      await api(`/api/signatures/${id}/photo`, { method: "POST", body: form });
+      setPhotoFor(null);
+      await load(true);
+      setNotice("Фото подписи обновлено");
+      setTimeout(() => setNotice(""), 2000);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Не удалось загрузить фото");
+      throw err;
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
+
+  async function removePhoto(id: string) {
+    setPhotoBusyId(id);
+    setPhotoError("");
+    try {
+      await api(`/api/signatures/${id}/photo`, { method: "DELETE" });
+      await load(true);
+      setNotice("Фото удалено");
+      setTimeout(() => setNotice(""), 2000);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Не удалось удалить фото");
+    } finally {
+      setPhotoBusyId(null);
+    }
+  }
 
   async function load(notifyShell = false) {
     const data = await api<{ user: User }>("/api/auth/me");
@@ -58,9 +98,12 @@ export default function ProfilePage() {
         {/* User info card */}
         <div className="card stack">
           <div className="row" style={{ gap: 14 }}>
-            <span className="avatar-circle avatar-circle-lg" style={{ width: 52, height: 52, fontSize: 18 }}>
-              {initials(user.name)}
-            </span>
+            <UserAvatar
+              name={(user.signatures.find((s) => s.isActive) ?? user.signatures[0])?.name || user.name}
+              photo={(user.signatures.find((s) => s.isActive) ?? user.signatures[0])?.photo ?? null}
+              className="avatar-circle avatar-circle-lg"
+              style={{ width: 52, height: 52, fontSize: 18 }}
+            />
             <div>
               <strong style={{ fontSize: 18 }}>{user.name}</strong>
               <div className="muted" style={{ fontSize: 14 }}>{user.email}</div>
@@ -112,29 +155,55 @@ export default function ProfilePage() {
             <span className="muted" style={{ fontSize: 12 }}>Активная подпись используется в согласованиях</span>
           </div>
           <div className="section-strip-body stack-sm">
+            {photoError ? <p className="error">{photoError}</p> : null}
             {user.signatures.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="sheet-option"
-                onClick={async () => {
-                  if (!item.isActive) {
-                    await api(`/api/signatures/${item.id}/activate`, { method: "POST" });
-                    await load(true);
-                  }
-                }}
-              >
-                <span className="sheet-option-left">
-                  <span className="avatar-circle avatar-circle-tint">{initials(item.name)}</span>
-                  <span>
-                    <div style={{ fontWeight: 700 }}>{item.name}</div>
-                    <div className="muted" style={{ fontSize: 12 }}>
-                      {item.isActive ? "Активная подпись" : "Нажмите, чтобы переключиться"}
-                    </div>
+              <div key={item.id} className="sheet-option signature-profile-row" style={{ cursor: "default", alignItems: "stretch" }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!item.isActive) {
+                      await api(`/api/signatures/${item.id}/activate`, { method: "POST" });
+                      await load(true);
+                    }
+                  }}
+                  style={{ background: "none", border: 0, padding: 0, cursor: "pointer", flex: 1, textAlign: "left" }}
+                >
+                  <span className="sheet-option-left">
+                    <span className="sig-photo-row">
+                      <UserAvatar name={item.name} photo={item.photo} className="avatar-circle avatar-circle-tint" />
+                      <span>
+                        <div style={{ fontWeight: 700 }}>{item.name}</div>
+                        <div className="muted" style={{ fontSize: 12 }}>
+                          {item.isActive ? "Активная подпись" : "Нажмите, чтобы переключиться"}
+                        </div>
+                      </span>
+                    </span>
                   </span>
+                </button>
+                <span className="row" style={{ gap: 8, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setPhotoError("");
+                      setPhotoFor({ id: item.id, name: item.name, photo: item.photo });
+                    }}
+                  >
+                    {item.photo ? "Заменить фото" : "Загрузить фото"}
+                  </button>
+                  {item.photo ? (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={photoBusyId === item.id}
+                      onClick={() => removePhoto(item.id)}
+                    >
+                      {photoBusyId === item.id ? "Удаляем…" : "Удалить фото"}
+                    </button>
+                  ) : null}
+                  <span className={`radio-dot ${item.isActive ? "checked" : ""}`} />
                 </span>
-                <span className={`radio-dot ${item.isActive ? "checked" : ""}`} />
-              </button>
+              </div>
             ))}
 
             <div className="row" style={{ marginTop: 10 }}>
@@ -160,6 +229,15 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {photoFor ? (
+          <PhotoCropper
+            currentPhoto={photoFor.photo}
+            uploading={photoUploading}
+            onSave={(blob) => savePhoto(photoFor.id, blob)}
+            onCancel={() => setPhotoFor(null)}
+          />
+        ) : null}
 
         {/* Danger zone */}
         <div className="card stack-sm" style={{ borderColor: "rgba(220, 38, 38, 0.25)" }}>

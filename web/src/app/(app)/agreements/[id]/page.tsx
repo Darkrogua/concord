@@ -8,9 +8,9 @@ import {
   api,
   deadlineUrgency,
   formatShortDate,
-  initials,
   shortAgreementCode,
 } from "@/lib/client";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   IconArchive,
   IconCheck,
@@ -35,14 +35,14 @@ type Agreement = {
   isAuthor: boolean;
   isApproved?: boolean | null;
   publicToken?: string | null;
-  author?: { name: string };
+  author?: { name: string; photo?: string | null };
   sections: {
     id: string;
     name: string;
     canVote: boolean;
     ownVote?: string | null;
     progress?: { yes: number; no?: number; total: number } | null;
-    participants: { user: { name: string } }[];
+    participants: { userId?: string; photo?: string | null; user: { name: string; photo?: string | null } }[];
     blocks: {
       id: string;
       type: string;
@@ -50,7 +50,7 @@ type Agreement = {
       content: Record<string, unknown>;
       files?: { id: string; name: string; size: number }[];
     }[];
-    votes: { id: string; user: { name: string }; vote: string; comment?: string | null }[];
+    votes: { id: string; photo?: string | null; user: { name: string; photo?: string | null }; vote: string; comment?: string | null }[];
   }[];
 };
 
@@ -318,9 +318,13 @@ export default function AgreementDetailPage() {
                   <div className="avatar-stack">
                     {total > 0 ? <span className="avatar-stack-item avatar-stack-count">{total}</span> : null}
                     {section.participants.slice(0, 4).map((p, idx) => (
-                      <span key={idx} className="avatar-stack-item" title={p.user.name}>
-                        {initials(p.user.name)}
-                      </span>
+                      <UserAvatar
+                        key={idx}
+                        name={p.user.name}
+                        photo={p.photo ?? p.user.photo}
+                        className="avatar-stack-item"
+                        title={p.user.name}
+                      />
                     ))}
                   </div>
                 </div>
@@ -370,9 +374,12 @@ export default function AgreementDetailPage() {
                     {section.votes.map((entry) => (
                       <div key={entry.id} className="spread" style={{ fontSize: 14, alignItems: "flex-start" }}>
                         <div className="row" style={{ gap: 8 }}>
-                          <span className="avatar-circle" style={{ width: 26, height: 26, fontSize: 11 }}>
-                            {initials(entry.user.name)}
-                          </span>
+                          <UserAvatar
+                            name={entry.user.name}
+                            photo={entry.photo ?? entry.user.photo}
+                            className="avatar-circle"
+                            style={{ width: 26, height: 26, fontSize: 11 }}
+                          />
                           <div>
                             <strong>{entry.user.name}</strong>
                             {entry.comment ? (

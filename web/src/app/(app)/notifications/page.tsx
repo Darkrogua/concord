@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatDate } from "@/lib/client";
 import { IconBell, IconCheck, IconChevronRight } from "@/components/Icons";
+import { UserAvatar } from "@/components/UserAvatar";
 
 type Item = {
   id: string;
@@ -12,6 +13,8 @@ type Item = {
   readAt?: string | null;
   createdAt: string;
   data?: { agreementId?: string };
+  actor?: { name: string; photo?: string | null } | null;
+  userPhoto?: string | null;
 };
 
 export default function NotificationsPage() {
@@ -79,7 +82,7 @@ export default function NotificationsPage() {
             style={{ opacity: item.readAt ? 0.78 : 1 }}
           >
             <div className="spread">
-              <div className="row" style={{ gap: 8 }}>
+              <div className="row" style={{ gap: 8, alignItems: "center" }}>
                 {!item.readAt ? (
                   <span
                     style={{
@@ -91,6 +94,11 @@ export default function NotificationsPage() {
                     }}
                   />
                 ) : null}
+                <UserAvatar
+                  name={item.actor?.name || "Concord"}
+                  photo={item.actor ? item.actor.photo : item.userPhoto}
+                  className="avatar-circle avatar-circle-tint"
+                />
                 <strong style={{ fontSize: 15 }}>{item.title}</strong>
               </div>
               <span className="muted" style={{ fontSize: 12 }}>{formatDate(item.createdAt)}</span>

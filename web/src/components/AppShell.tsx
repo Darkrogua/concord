@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, initials } from "@/lib/client";
+import { api } from "@/lib/client";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   ConcordLogo,
   IconBell,
@@ -13,13 +14,13 @@ import {
   IconSettings,
 } from "@/components/Icons";
 
-type Signature = { id: string; name: string; isActive: boolean };
+type Signature = { id: string; name: string; photo?: string | null; isActive: boolean };
 type User = {
   id: string;
   name: string;
   email: string;
   theme: string;
-  activeSignature?: { id: string; name: string } | null;
+  activeSignature?: { id: string; name: string; photo?: string | null } | null;
   signatures?: Signature[];
 };
 
@@ -85,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const activeName = user.activeSignature?.name || user.name;
+  const activePhoto = user.activeSignature?.photo ?? null;
   const signatures = user.signatures || [];
 
   return (
@@ -149,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <span className="nav-profile-pill">
             <span className="row" style={{ gap: 8, flexWrap: "nowrap", minWidth: 0 }}>
-              <span className="avatar-circle">{initials(activeName)}</span>
+              <UserAvatar name={activeName} photo={activePhoto} className="avatar-circle" />
               <span className="header-title-truncate" style={{ display: "none" }}>{activeName}</span>
             </span>
             <IconChevronDown size={14} />
@@ -172,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setCreateType("agreement")}
             >
               <span className="sheet-option-left">
-                <span className="avatar-circle avatar-circle-tint">{initials(activeName)}</span>
+                <UserAvatar name={activeName} photo={activePhoto} className="avatar-circle avatar-circle-tint" />
                 <span>
                   <div style={{ fontWeight: 700 }}>Согласование</div>
                   <div className="muted" style={{ fontSize: 12 }}>Документ с разделами и обязательными голосами</div>
@@ -187,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setCreateType("vote")}
             >
               <span className="sheet-option-left">
-                <span className="avatar-circle avatar-circle-tint">{initials(activeName)}</span>
+                <UserAvatar name={activeName} photo={activePhoto} className="avatar-circle avatar-circle-tint" />
                 <span>
                   <div style={{ fontWeight: 700 }}>Голосование</div>
                   <div className="muted" style={{ fontSize: 12 }}>Быстрый опрос участников по решению</div>
@@ -247,7 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => (sig.isActive ? setAccountSheetOpen(false) : activateSignature(sig.id))}
                 >
                   <span className="sheet-option-left">
-                    <span className="avatar-circle avatar-circle-lg avatar-circle-tint">{initials(sig.name)}</span>
+                    <UserAvatar name={sig.name} photo={sig.photo} className="avatar-circle avatar-circle-lg avatar-circle-tint" />
                     <span>
                       <div style={{ fontWeight: 700 }}>{sig.name}</div>
                       <div className="muted" style={{ fontSize: 12 }}>{sig.isActive ? "Активная подпись" : "Нажмите, чтобы выбрать"}</div>

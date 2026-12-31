@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, initials } from "@/lib/client";
+import { api } from "@/lib/client";
 import { IconChevronLeft, IconPlus, IconSearch, IconTrash } from "@/components/Icons";
+import { UserAvatar } from "@/components/UserAvatar";
 
-type Group = { id: string; name: string; users: { id: string; name: string }[] };
-type Hit = { id: string; name: string; email: string };
+type Group = { id: string; name: string; users: { id: string; name: string; photo?: string | null }[] };
+type Hit = { id: string; name: string; email: string; photo?: string | null };
 
 export default function GroupsPage() {
   const router = useRouter();
@@ -82,7 +83,7 @@ export default function GroupsPage() {
               {group.users.map((user) => (
                 <div key={user.id} className="spread" style={{ padding: "6px 0", borderBottom: "1px solid var(--concord-border)" }}>
                   <div className="row" style={{ gap: 8 }}>
-                    <span className="avatar-circle avatar-circle-tint">{initials(user.name)}</span>
+                    <UserAvatar name={user.name} photo={user.photo} className="avatar-circle avatar-circle-tint" />
                     <strong style={{ fontSize: 14 }}>{user.name}</strong>
                   </div>
                   <button
@@ -139,7 +140,7 @@ export default function GroupsPage() {
                         await load();
                       }}
                     >
-                      <IconPlus size={14} /> {hit.name}
+                      <UserAvatar name={hit.name} photo={hit.photo} className="avatar-circle" style={{ width: 20, height: 20, fontSize: 10 }} /> {hit.name}
                     </button>
                   ))}
                 </div>

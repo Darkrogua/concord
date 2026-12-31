@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
   deadlineUrgency,
   formatShortDate,
-  initials,
   monthLabel,
   shortAgreementCode,
 } from "@/lib/client";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   IconCheck,
   IconChevronRight,
@@ -29,7 +29,7 @@ type SectionSummary = {
   name: string;
   canVote?: boolean;
   progress?: { yes: number; no?: number; total: number } | null;
-  participants?: { user: { id?: string; name: string } }[];
+  participants?: { userId?: string; photo?: string | null; user: { id?: string; name: string; photo?: string | null } }[];
 };
 
 type Agreement = {
@@ -41,7 +41,7 @@ type Agreement = {
   createdAt?: string;
   isFavorite: boolean;
   isAuthor: boolean;
-  author: { name: string };
+  author: { name: string; photo?: string | null };
   sections: SectionSummary[];
 };
 
@@ -68,17 +68,30 @@ export default function AgreementsPage() {
   const [items, setItems] = useState<Agreement[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const loadRequest = useRef(0);
+  const filterKey = group + ":" + sort;
+  const [loadedFilter, setLoadedFilter] = useState<string | null>(null);
+  const listLoading = loading || loadedFilter !== filterKey;
 
   async function load() {
+    const request = ++loadRequest.current;
     setLoading(true);
     try {
       const params = new URLSearchParams({ group, sort });
       if (q.trim()) params.set("q", q.trim());
-      const data = await api<{ data: Agreement[] }>(`/api/agreements?${params}`);
-      setItems(data.data);
+      const data = await api<{ data: Agreement[] }>("/api/agreements?" + params);
+      if (request !== loadRequest.current) return;
+      setItems(group === "archive" ? data.data.filter((item) => item.status === "archived") : data.data);
       setCounts((prev) => ({ ...prev, [group]: data.data.length }));
+    } catch (error) {
+      if (request !== loadRequest.current) return;
+      setItems([]);
+      throw error;
     } finally {
-      setLoading(false);
+      if (request === loadRequest.current) {
+        setLoadedFilter(filterKey);
+        setLoading(false);
+      }
     }
   }
 
@@ -119,9 +132,10 @@ export default function AgreementsPage() {
   }
 
   const visibleItems = useMemo(() => {
+    if (listLoading) return [];
     if (!onlyOverdue) return items;
     return items.filter((item) => deadlineUrgency(item.deadline, item.status).tone === "overdue");
-  }, [items, onlyOverdue]);
+  }, [items, onlyOverdue, listLoading]);
 
   const grouped = useMemo(() => {
     const out: { label: string; list: Agreement[] }[] = [];
@@ -258,7 +272,15 @@ export default function AgreementsPage() {
         ) : null}
 
         {/* Figma segmented filter tabs with red badges */}
-        <div className="tabs-scroll" role="tablist">
+        <div
+          className="tabs-scroll"
+          role="tablist"
+          onWheel={(e) => {
+            const el = e.currentTarget;
+            if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+            el.scrollLeft += e.deltaY;
+          }}
+        >
           {TABS.map(([value, label]) => {
             const cnt = counts[value];
             const showBadge = (value === "incoming" || value === "favorites" || value === "archive") && typeof cnt === "number" && cnt > 0;
@@ -269,7 +291,10 @@ export default function AgreementsPage() {
                 role="tab"
                 aria-selected={group === value}
                 className={`tab-pill ${group === value ? "active" : ""}`}
-                onClick={() => setGroup(value)}
+                onClick={() => {
+                  setGroup(value);
+                  setExpandedId(null);
+                }}
               >
                 {label}
                 {showBadge ? <span className="tab-pill-badge">{cnt > 99 ? "99+" : cnt}</span> : null}
@@ -309,13 +334,13 @@ export default function AgreementsPage() {
           </label>
         </div>
 
-        {loading ? (
+        {listLoading ? (
           <div className="card" style={{ textAlign: "center", padding: 32 }}>
             <p className="muted" style={{ margin: 0 }}>Загружаем согласования…</p>
           </div>
         ) : null}
 
-        {!loading && visibleItems.length === 0 ? (
+        {!listLoading && visibleItems.length === 0 ? (
           <div className="card stack" style={{ alignItems: "center", textAlign: "center", padding: 36 }}>
             <strong style={{ fontSize: 18 }}>В этом разделе пока пусто</strong>
             <p className="muted" style={{ margin: 0, maxWidth: 360, fontSize: 14 }}>
@@ -345,14 +370,17 @@ export default function AgreementsPage() {
               const isExpanded = expandedId === item.id;
 
               // Collect unique participants across sections for Figma avatar stack
-              const uniqueNames: string[] = [];
+              const uniqueParticipants: { name: string; photo?: string | null }[] = [];
+              const seenNames = new Set<string>();
               for (const sec of item.sections) {
                 for (const p of sec.participants || []) {
-                  if (p.user?.name && !uniqueNames.includes(p.user.name)) {
-                    uniqueNames.push(p.user.name);
+                  if (p.user?.name && !seenNames.has(p.user.name)) {
+                    seenNames.add(p.user.name);
+                    uniqueParticipants.push({ name: p.user.name, photo: p.photo ?? p.user.photo ?? null });
                   }
                 }
               }
+              const uniqueNames = uniqueParticipants.map((p) => p.name);
 
               const statusToneClass =
                 item.status === "completed"
@@ -396,7 +424,10 @@ export default function AgreementsPage() {
                           <span>{formatShortDate(item.deadline)}</span>
                           {urgency.label ? <span>{urgency.label}</span> : null}
                         </div>
-                        <div className="author-line">{item.author.name}</div>
+                        <div className="author-line row" style={{ gap: 6 }}>
+                          <UserAvatar name={item.author.name} photo={item.author.photo} className="avatar-circle" style={{ width: 20, height: 20, fontSize: 10 }} />
+                          {item.author.name}
+                        </div>
                       </div>
                     </div>
 
@@ -404,10 +435,14 @@ export default function AgreementsPage() {
                       {total > 0 ? (
                         <span className="avatar-stack-item avatar-stack-count">{total}</span>
                       ) : null}
-                      {uniqueNames.slice(0, 3).map((name) => (
-                        <span key={name} className="avatar-stack-item">
-                          {initials(name)}
-                        </span>
+                      {uniqueParticipants.slice(0, 3).map((p) => (
+                        <UserAvatar
+                          key={p.name}
+                          name={p.name}
+                          photo={p.photo}
+                          className="avatar-stack-item"
+                          title={p.name}
+                        />
                       ))}
                     </div>
                   </div>
