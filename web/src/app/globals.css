@@ -689,13 +689,13 @@ h1, h2, h3, h4 {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: transparent;
-  color: var(--concord-secondary);
-  font-weight: 600;
+  background: var(--concord-muted);
+  color: var(--concord-text);
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid transparent;
+  border: 2px solid var(--concord-border-strong);
   font-size: 10px;
 }
 

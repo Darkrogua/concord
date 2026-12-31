@@ -5,6 +5,7 @@ import { useUserTimezone } from "@/lib/timezone-client";
 import Link from "next/link";
 import { AppSelect } from "@/components/Select";
 import { FilterTabs } from "@/components/FilterTabs";
+import { isAgreementTabActive, resolveSelectedTabId, selectedTabSlug, tabSeenKey } from "@/lib/agreement-tabs";
 import { useTabViews } from "@/lib/use-tab-views";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -53,17 +54,17 @@ type Agreement = {
   sections: SectionSummary[];
 };
 
-type FilterTab = { id: string; key: string; label: string };
+type FilterTab = { id: string; slug: string | null; label: string };
 
 const FALLBACK_TABS: FilterTab[] = [
-  { id: "incoming", key: "incoming", label: "Согласования" },
-  { id: "favorites", key: "favorites", label: "Избранное" },
-  { id: "archive", key: "archive", label: "Архив" },
-  { id: "outgoing", key: "outgoing", label: "Исходящие" },
-  { id: "running", key: "running", label: "Запущенные" },
-  { id: "completed", key: "completed", label: "Завершенные" },
-  { id: "trash", key: "trash", label: "Корзина" },
-  { id: "all", key: "all", label: "Все" },
+  { id: "incoming", slug: "incoming", label: "Согласования" },
+  { id: "favorites", slug: "favorites", label: "Избранное" },
+  { id: "archive", slug: "archive", label: "Архив" },
+  { id: "outgoing", slug: "outgoing", label: "Исходящие" },
+  { id: "running", slug: "running", label: "Запущенные" },
+  { id: "completed", slug: "completed", label: "Завершенные" },
+  { id: "trash", slug: "trash", label: "Корзина" },
+  { id: "all", slug: "all", label: "Все" },
 ];
 
 function latestInTab(tab: string, items: Agreement[]) {
@@ -95,7 +96,12 @@ export default function AgreementsPage() {
   const [items, setItems] = useState<Agreement[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [tabLatest, setTabLatest] = useState<Record<string, number>>({});
-  const hasNewTabItems = useTabViews(group, tabLatest);
+  const tabsRef = useRef<FilterTab[]>(FALLBACK_TABS);
+  const selectedSeenKey = (() => {
+    const tab = tabs.find((item) => item.id === group) || tabs.find((item) => item.slug === group);
+    return tab ? tabSeenKey(tab) : group;
+  })();
+  const hasNewTabItems = useTabViews(selectedSeenKey, tabLatest);
   const [loading, setLoading] = useState(true);
   const loadRequest = useRef(0);
   const filterKey = group + ":" + sort;
@@ -106,14 +112,19 @@ export default function AgreementsPage() {
     const request = ++loadRequest.current;
     setLoading(true);
     try {
-      const params = group.startsWith("gid:") ? new URLSearchParams({ groupId: group.slice(4), sort }) : new URLSearchParams({ group, sort });
+      const currentTabs = tabsRef.current;
+      const slug = selectedTabSlug(group, currentTabs);
+      const selected = currentTabs.find((item) => item.id === group) || currentTabs.find((item) => item.slug === group);
+      const params = slug ? new URLSearchParams({ group: slug, sort }) : new URLSearchParams({ groupId: selected ? selected.id : group, sort });
       if (q.trim()) params.set("q", q.trim());
       const data = await api<{ data: Agreement[] }>("/api/agreements?" + params);
       if (request !== loadRequest.current) return;
-      setItems(group === "archive" ? data.data.filter((item) => item.status === "archived") : data.data);
-      setCounts((prev) => ({ ...prev, [group]: data.data.length }));
+      setItems(slug === "archive" ? data.data.filter((item) => item.status === "archived") : data.data);
+      const countKey = selected ? selected.id : group;
+      const latestKey = selected ? tabSeenKey(selected) : group;
+      setCounts((prev) => ({ ...prev, [countKey]: data.data.length }));
       if (!q.trim()) {
-        setTabLatest((prev) => ({ ...prev, [group]: latestInTab(group, data.data) }));
+        setTabLatest((prev) => ({ ...prev, [latestKey]: latestInTab(slug || "custom", data.data) }));
       }
     } catch (error) {
       if (request !== loadRequest.current) return;
@@ -134,10 +145,14 @@ export default function AgreementsPage() {
           .filter((item) => !item.isHidden)
           .map((item) => ({
             id: item.id,
-            key: item.slug || ("gid:" + item.id),
+            slug: item.slug,
             label: item.name,
           }));
-        if (next.length) setTabs(next);
+        if (next.length) {
+          tabsRef.current = next;
+          setTabs(next);
+          setGroup((current) => resolveSelectedTabId(current, next));
+        }
       })
       .catch(() => {});
   }, []);
@@ -155,11 +170,10 @@ export default function AgreementsPage() {
       const nextCounts: Record<string, number> = {};
       const nextLatest: Record<string, number> = {};
       for (const groupItem of groups.data) {
-        const key = groupItem.slug || ("gid:" + groupItem.id);
         const row = countsData.data[groupItem.id];
         if (!row) continue;
-        nextCounts[key] = row.count;
-        nextLatest[key] = row.latest ? new Date(row.latest).getTime() : 0;
+        nextCounts[groupItem.id] = row.count;
+        nextLatest[tabSeenKey(groupItem)] = row.latest ? new Date(row.latest).getTime() : 0;
       }
       setCounts((prev) => ({ ...prev, ...nextCounts }));
       setTabLatest((prev) => ({ ...prev, ...nextLatest }));
@@ -325,24 +339,26 @@ export default function AgreementsPage() {
         {/* Figma segmented filter tabs with red badges */}
         <FilterTabs active={group}>
           {tabs.map((tab) => {
-            const value = tab.key;
+            const value = tab.id;
             const label = tab.label;
             const cnt = counts[value];
-            const showBadge = (value === "incoming" || value === "favorites" || value === "archive" || value.startsWith("gid:")) && typeof cnt === "number" && cnt > 0;
+            const seenKey = tabSeenKey(tab);
+            const showBadge = (tab.slug === "incoming" || tab.slug === "favorites" || tab.slug === "archive" || !tab.slug) && typeof cnt === "number" && cnt > 0;
+            const active = isAgreementTabActive(group, tab);
             return (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={group === value}
-                className={`tab-pill ${group === value ? "active" : ""}`}
+                aria-selected={active}
+                className={`tab-pill ${active ? "active" : ""}`}
                 onClick={() => {
                   setGroup(value);
                   setExpandedId(null);
                 }}
               >
                 {label}
-                {showBadge ? <span className={"tab-pill-badge" + (hasNewTabItems(value) ? " tab-pill-badge-new" : "")}>{cnt > 99 ? "99+" : cnt}</span> : null}
+                {showBadge ? <span className={"tab-pill-badge" + (hasNewTabItems(seenKey) ? " tab-pill-badge-new" : "")}>{cnt > 99 ? "99+" : cnt}</span> : null}
               </button>
             );
           })}
@@ -396,8 +412,11 @@ export default function AgreementsPage() {
               <Link href="/agreements/new" className="btn btn-primary">
                 <IconPlus size={16} /> Создать согласование
               </Link>
-              {group !== "all" ? (
-                <button type="button" className="btn btn-outline" onClick={() => setGroup("all")}>
+              {selectedTabSlug(group, tabs) !== "all" ? (
+                <button type="button" className="btn btn-outline" onClick={() => {
+                  const allTab = tabs.find((tab) => tab.slug === "all");
+                  setGroup(allTab ? allTab.id : "all");
+                }}>
                   Показать все
                 </button>
               ) : null}
