@@ -55,6 +55,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  useEffect(() => {
+    const refreshUser = () => {
+      loadShell().catch(() => router.replace("/login"));
+    };
+    window.addEventListener("concord:user-updated", refreshUser);
+    return () => window.removeEventListener("concord:user-updated", refreshUser);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
   async function activateSignature(sigId: string) {
     setSwitchingSig(true);
     try {

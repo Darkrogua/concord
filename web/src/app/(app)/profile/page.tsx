@@ -20,11 +20,12 @@ export default function ProfilePage() {
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  async function load(notifyShell = false) {
     const data = await api<{ user: User }>("/api/auth/me");
     setUser(data.user);
     setName(data.user.name);
     document.documentElement.classList.toggle("dark", data.user.theme === "dark");
+    if (notifyShell) window.dispatchEvent(new Event("concord:user-updated"));
   }
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export default function ProfilePage() {
               onChange={async (e) => {
                 const theme = e.target.checked ? "dark" : "light";
                 await api("/api/user", { method: "PUT", body: JSON.stringify({ name, theme }) });
-                await load();
+                await load(true);
               }}
               style={{ width: 20, height: 20, accentColor: "var(--concord-primary)", cursor: "pointer" }}
             />
@@ -94,7 +95,7 @@ export default function ProfilePage() {
               className="btn btn-primary btn-sm"
               onClick={async () => {
                 await api("/api/user", { method: "PUT", body: JSON.stringify({ name, theme: user.theme }) });
-                await load();
+                await load(true);
                 setNotice("Профиль обновлён");
                 setTimeout(() => setNotice(""), 2000);
               }}
@@ -119,7 +120,7 @@ export default function ProfilePage() {
                 onClick={async () => {
                   if (!item.isActive) {
                     await api(`/api/signatures/${item.id}/activate`, { method: "POST" });
-                    await load();
+                    await load(true);
                   }
                 }}
               >
@@ -151,7 +152,7 @@ export default function ProfilePage() {
                 onClick={async () => {
                   await api("/api/signatures", { method: "POST", body: JSON.stringify({ name: signature }) });
                   setSignature("");
-                  await load();
+                  await load(true);
                 }}
               >
                 <IconPlus size={15} /> Добавить

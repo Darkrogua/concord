@@ -1,6 +1,7 @@
 "use client";
 
 import { marked } from "marked";
+import { useRouter } from "next/navigation";
 import { IconFile } from "@/components/Icons";
 
 type Block = {
@@ -20,6 +21,33 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export function BlockView({ block }: { block: Block }) {
+  const router = useRouter();
+
+  function openInternalLink(e: React.MouseEvent<HTMLDivElement>) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!(e.target instanceof Element)) return;
+    const anchor = e.target.closest("a");
+    if (!anchor || !e.currentTarget.contains(anchor)) return;
+    const href = anchor.getAttribute("href");
+    if (!href || href.startsWith("#") || anchor.hasAttribute("download")) return;
+    if (anchor.target && anchor.target !== "_self") return;
+
+    let url: URL;
+    try {
+      url = new URL(href, window.location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== window.location.origin) return;
+    const first = url.pathname.split("/")[1];
+    const pages = ["agreements", "groups", "notifications", "profile", "settings", "login", "register", "forgot-password", "reset-password", "verify-email", "share", "mailbox"];
+    if (url.pathname !== "/" && !pages.includes(first)) return;
+    if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return;
+
+    e.preventDefault();
+    router.push(url.pathname + url.search + url.hash);
+  }
+
   const headerLabel = TYPE_LABELS[block.type] || block.type;
 
   return (
@@ -35,6 +63,7 @@ export function BlockView({ block }: { block: Block }) {
         {block.type === "text" ? (
           <div
             className="markdown-body"
+            onClick={openInternalLink}
             dangerouslySetInnerHTML={{
               __html: marked.parse(String(block.content.markdown || ""), { async: false }) as string,
             }}
