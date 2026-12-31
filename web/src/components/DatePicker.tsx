@@ -6,11 +6,16 @@ import { DayPicker } from "react-day-picker";
 import * as Popover from "@radix-ui/react-popover";
 import { ru } from "date-fns/locale";
 import { format } from "date-fns";
+import { userNow } from "@/lib/timezone";
+import { useUserTimezone } from "@/lib/timezone-client";
 
 type Props = {
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  minDate?: string;
+  maxDate?: string;
+  error?: string;
   "aria-label": string;
 };
 
@@ -76,10 +81,26 @@ function TimeField({ value, max, label, onChange }: { value: number; max: number
   );
 }
 
-function BasePicker({ value, onChange, required, "aria-label": label, withTime }: Props & { withTime: boolean }) {
+function wallNow() {
+  return parse(userNow())!;
+}
+
+export function dateRangeError(value: string, minDate?: string, maxDate?: string) {
+  if (!value) return "";
+  const show = (v: string) => {
+    const [d, t] = v.split("T");
+    return d.split("-").reverse().join(".") + (t ? " " + t : "");
+  };
+  if (minDate && value < minDate) return "Нельзя выбрать дату и время раньше " + show(minDate);
+  if (maxDate && value > maxDate) return "Нельзя выбрать дату и время позже " + show(maxDate);
+  return "";
+}
+
+function BasePicker({ value, onChange, required, minDate, maxDate, error, "aria-label": label, withTime }: Props & { withTime: boolean }) {
+  useUserTimezone();
   const [open, setOpen] = useState(false);
   const selected = parse(value);
-  const [month, setMonth] = useState<Date>(() => selected ?? new Date());
+  const [month, setMonth] = useState<Date>(() => selected ?? wallNow());
   const display = selected ? format(selected, withTime ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy") : "";
   const [manual, setManual] = useState(display);
   const [invalid, setInvalid] = useState(false);
@@ -114,19 +135,35 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
   }
 
   function selectDay(day: Date) {
-    const base = selected ?? new Date();
-    commit(new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes()));
+    const base = selected ?? wallNow();
+    let next = new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes());
+    const candidate = serialize(next, withTime);
+    if (minDate && candidate < minDate) next = parse(minDate) ?? next;
+    if (maxDate && candidate > maxDate) next = parse(maxDate) ?? next;
+    commit(next);
   }
 
   function setTime(part: "hours" | "minutes", n: number) {
-    const d = new Date(selected ?? new Date());
+    const d = new Date(selected ?? wallNow());
     if (part === "hours") d.setHours(n);
     else d.setMinutes(n);
     d.setSeconds(0, 0);
     commit(d);
   }
 
-  const time = selected ?? new Date();
+  const time = selected ?? wallNow();
+  const rangeError = dateRangeError(value, minDate, maxDate);
+  const message = error !== undefined ? error : rangeError;
+
+  function isDisabledDay(day: Date) {
+    const d = serialize(day, false);
+    return Boolean((minDate && d < minDate.slice(0, 10)) || (maxDate && d > maxDate.slice(0, 10)));
+  }
+
+  const selectedDay = value.slice(0, 10);
+  const lowerTime = minDate && selectedDay === minDate.slice(0, 10) ? minDate.slice(11, 16) : "";
+  const upperTime = maxDate && selectedDay === maxDate.slice(0, 10) ? maxDate.slice(11, 16) : "";
+
 
   return (
     <div className="dtp-root">
@@ -144,7 +181,7 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
       <Popover.Root
         open={open}
         onOpenChange={(next) => {
-          if (next) setMonth(selected ?? new Date());
+          if (next) setMonth(selected ?? wallNow());
           setOpen(next);
         }}
       >
@@ -154,7 +191,7 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
               type="text"
               className="dtp-input"
               aria-label={label}
-              aria-invalid={invalid || undefined}
+              aria-invalid={invalid || Boolean(message) || undefined}
               placeholder={withTime ? "дд.мм.гггг чч:мм" : "дд.мм.гггг"}
               value={manual}
               onChange={(e) => setManual(e.target.value)}
@@ -164,7 +201,7 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
                   e.preventDefault();
                   commitManual();
                 } else if (e.key === "ArrowDown" && e.altKey) {
-                  setMonth(selected ?? new Date());
+                  setMonth(selected ?? wallNow());
                   setOpen(true);
                 }
               }}
@@ -181,6 +218,7 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
           </div>
         </Popover.Anchor>
         {invalid ? <div className="dtp-error" role="alert">{withTime ? "Введите дату и время: дд.мм.гггг чч:мм" : "Введите дату: дд.мм.гггг"}</div> : null}
+        {!invalid && message ? <div className="dtp-error" role="alert">{message}</div> : null}
         <Popover.Portal>
           <Popover.Content className="dtp-popover" sideOffset={6} collisionPadding={8} align="start" aria-label={label} onOpenAutoFocus={(e) => e.preventDefault()}>
             <div className="dtp-calendar">
@@ -190,6 +228,8 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
                 locale={ru}
                 weekStartsOn={1}
                 selected={selected}
+                today={wallNow()}
+                disabled={isDisabledDay}
                 onSelect={(day) => { if (day) selectDay(day); }}
                 month={month}
                 onMonthChange={setMonth}
@@ -208,8 +248,14 @@ function BasePicker({ value, onChange, required, "aria-label": label, withTime }
                 <TimeField value={time.getMinutes()} max={59} label="Минуты" onChange={(n) => setTime("minutes", n)} />
               </div>
             ) : null}
+            {withTime && (lowerTime || upperTime) ? (
+              <div className="dtp-limits">
+                {lowerTime && upperTime ? "Доступное время: с " + lowerTime + " до " + upperTime : lowerTime ? "Доступное время: не раньше " + lowerTime : "Доступное время: не позже " + upperTime}
+              </div>
+            ) : null}
+            {!error && rangeError ? <div className="dtp-error">{rangeError}</div> : null}
             <div className="dtp-actions">
-              <button type="button" className="dtp-btn" onClick={() => selectDay(new Date())}>Сегодня</button>
+              <button type="button" className="dtp-btn" disabled={isDisabledDay(wallNow())} onClick={() => selectDay(wallNow())}>Сегодня</button>
               <button type="button" className="dtp-btn" onClick={() => onChange("")}>Очистить</button>
               <button type="button" className="dtp-btn dtp-btn--primary dtp-btn--ghost" onClick={() => setOpen(false)}>Готово</button>
             </div>

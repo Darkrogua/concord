@@ -1,5 +1,7 @@
 "use client";
 
+import { useUserTimezone } from "@/lib/timezone-client";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -55,6 +57,7 @@ type Agreement = {
 };
 
 export default function AgreementDetailPage() {
+  useUserTimezone();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [item, setItem] = useState<Agreement | null>(null);

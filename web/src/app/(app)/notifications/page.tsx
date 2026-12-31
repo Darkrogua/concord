@@ -1,5 +1,7 @@
 "use client";
 
+import { useUserTimezone } from "@/lib/timezone-client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, formatDate } from "@/lib/client";
@@ -18,6 +20,7 @@ type Item = {
 };
 
 export default function NotificationsPage() {
+  useUserTimezone();
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 

@@ -1,3 +1,5 @@
+import { getUserTimezone } from "./timezone";
+
 export async function api<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (!(options.body instanceof FormData) && !headers.has("Content-Type") && options.body) {
@@ -14,6 +16,7 @@ export async function api<T = unknown>(path: string, options: RequestInit = {}):
 export function formatDate(value?: string | Date | null) {
   if (!value) return "—";
   return new Date(value).toLocaleString("ru-RU", {
+    timeZone: getUserTimezone(),
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -25,6 +28,7 @@ export function formatDate(value?: string | Date | null) {
 export function formatShortDate(value?: string | Date | null) {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("ru-RU", {
+    timeZone: getUserTimezone(),
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -77,6 +81,6 @@ export function initials(name?: string | null) {
 export function monthLabel(value?: string | Date | null) {
   if (!value) return "Без даты";
   const d = new Date(value);
-  const s = d.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+  const s = d.toLocaleDateString("ru-RU", { month: "long", year: "numeric", timeZone: getUserTimezone() });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

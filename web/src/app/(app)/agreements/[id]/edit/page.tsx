@@ -1,6 +1,8 @@
 "use client";
 
-import { DateTimePicker } from "@/components/DatePicker";
+import { DateTimePicker, dateRangeError } from "@/components/DatePicker";
+import { toUserInput, userNow, fromUserInput, isPublicationAfterDeadline, PUBLICATION_ORDER_ERROR } from "@/lib/timezone";
+import { useUserTimezone } from "@/lib/timezone-client";
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -46,6 +48,14 @@ export default function EditAgreementPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [item, setItem] = useState<Agreement | null>(null);
+  const [originalDates, setOriginalDates] = useState<{ deadline: string; publishDate?: string | null } | null>(null);
+  const [, setClock] = useState(0);
+  useUserTimezone();
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock((n) => n + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
   const [query, setQuery] = useState("");
@@ -56,6 +66,7 @@ export default function EditAgreementPage() {
   async function load() {
     const data = await api<{ data: Agreement }>(`/api/agreements/${id}`);
     setItem(data.data);
+    setOriginalDates({ deadline: data.data.deadline, publishDate: data.data.publishDate });
   }
 
   useEffect(() => {
@@ -66,8 +77,21 @@ export default function EditAgreementPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const now = userNow();
+  const deadlineLocal = item?.deadline ? toUserInput(item.deadline) : "";
+  const publishLocal = item?.publishDate ? toUserInput(item.publishDate) : "";
+  const deadlineMin = publishLocal && publishLocal > now ? publishLocal : now;
+  const orderError = item && isPublicationAfterDeadline(item.deadline, item.publishDate) ? PUBLICATION_ORDER_ERROR : "";
+  const deadlinePastError = item && item.deadline !== originalDates?.deadline ? dateRangeError(deadlineLocal, now) : "";
+  const publishRangeError = item && item.publishDate && (item.publishDate !== originalDates?.publishDate || item.deadline !== originalDates?.deadline)
+    ? dateRangeError(publishLocal, item.publishDate !== originalDates?.publishDate ? now : undefined, deadlineLocal || undefined)
+    : "";
+  const publicationError = orderError || publishRangeError;
+  const datesInvalid = Boolean(publicationError || deadlinePastError);
+
   async function saveMeta() {
     if (!item) return;
+    if (publicationError || deadlinePastError) throw new Error(publicationError || deadlinePastError);
     await api(`/api/agreements/${id}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -113,6 +137,7 @@ export default function EditAgreementPage() {
             <button
               type="button"
               className="btn btn-primary btn-sm"
+              disabled={datesInvalid}
               onClick={async () => {
                 try {
                   await saveMeta();
@@ -157,17 +182,22 @@ export default function EditAgreementPage() {
                 <span>Дедлайн</span>
                 <DateTimePicker
                   aria-label="Дедлайн"
-                  value={item.deadline ? toLocal(item.deadline) : ""}
-                  onChange={(value) => setItem({ ...item, deadline: value ? new Date(value).toISOString() : "" })}
+                  value={deadlineLocal}
+                  minDate={deadlineMin}
+                  error={deadlinePastError}
+                  onChange={(value) => setItem({ ...item, deadline: value ? fromUserInput(value) : "" })}
                 />
               </div>
               <div className="field" style={{ flex: 1, minWidth: 210 }}>
                 <span>Отложенная публикация (необязательно)</span>
                 <DateTimePicker
                   aria-label="Отложенная публикация (необязательно)"
-                  value={item.publishDate ? toLocal(item.publishDate) : ""}
+                  value={publishLocal}
+                  minDate={now}
+                  maxDate={deadlineLocal || undefined}
+                  error={publicationError}
                   onChange={(value) =>
-                    setItem({ ...item, publishDate: value ? new Date(value).toISOString() : null })
+                    setItem({ ...item, publishDate: value ? fromUserInput(value) : null })
                   }
                 />
               </div>
@@ -176,6 +206,7 @@ export default function EditAgreementPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
+                disabled={datesInvalid}
                 onClick={() => saveMeta().catch((err) => setError(err.message))}
               >
                 Сохранить параметры
@@ -597,10 +628,4 @@ function GalleryEditor({ block, onSave }: { block: Agreement["sections"][0]["blo
       </button>
     </div>
   );
-}
-
-function toLocal(value: string) {
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

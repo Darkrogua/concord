@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { setUserTimezone } from "@/lib/timezone";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
   ConcordLogo,
@@ -20,6 +21,7 @@ type User = {
   name: string;
   email: string;
   theme: string;
+  timezone?: string;
   activeSignature?: { id: string; name: string; photo?: string | null } | null;
   signatures?: Signature[];
 };
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
+    setUserTimezone(data.user.timezone);
     setUser(data.user);
     document.documentElement.classList.toggle("dark", data.user.theme === "dark");
   }

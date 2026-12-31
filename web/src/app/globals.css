@@ -689,6 +689,17 @@ h1, h2, h3, h4 {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
+  background: transparent;
+  color: var(--concord-secondary);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  font-size: 10px;
+}
+
+.tab-pill-badge-new {
   background: #dc2626;
   color: #ffffff;
   font-size: 10px;

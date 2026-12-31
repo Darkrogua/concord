@@ -29,6 +29,7 @@ export async function notifyUser(
         recipientName: user.name,
         agreementTitle: agreement.title,
         deadline: agreement.deadline,
+        timezone: user.timezone,
         agreementUrl: appUrl(`/agreements/${agreement.id}`),
       });
       await sendMail(user.email, email.subject, email.text, email.html);

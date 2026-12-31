@@ -1,8 +1,11 @@
 "use client";
 
+import { useUserTimezone } from "@/lib/timezone-client";
+
 import Link from "next/link";
 import { AppSelect } from "@/components/Select";
 import { FilterTabs } from "@/components/FilterTabs";
+import { useTabViews } from "@/lib/use-tab-views";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -41,6 +44,9 @@ type Agreement = {
   statusLabel: string;
   deadline: string;
   createdAt?: string;
+  updatedAt?: string;
+  publishDate?: string | null;
+  favoritedAt?: string | null;
   isFavorite: boolean;
   isAuthor: boolean;
   author: { name: string; photo?: string | null };
@@ -58,7 +64,23 @@ const TABS = [
   ["all", "Все"],
 ] as const;
 
+function latestInTab(tab: string, items: Agreement[]) {
+  return items.reduce((latest, item) => {
+    const values = tab === "favorites"
+      ? [item.favoritedAt || item.updatedAt || item.createdAt]
+      : tab === "incoming"
+        ? [item.publishDate, item.createdAt]
+        : [item.updatedAt || item.createdAt];
+    for (const value of values) {
+      const time = value ? new Date(value).getTime() : 0;
+      if (Number.isFinite(time) && time > latest) latest = time;
+    }
+    return latest;
+  }, 0);
+}
+
 export default function AgreementsPage() {
+  useUserTimezone();
   const router = useRouter();
   const [group, setGroup] = useState("incoming");
   const [sort, setSort] = useState("newest");
@@ -69,6 +91,8 @@ export default function AgreementsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [items, setItems] = useState<Agreement[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [tabLatest, setTabLatest] = useState<Record<string, number>>({});
+  const hasNewTabItems = useTabViews(group, tabLatest);
   const [loading, setLoading] = useState(true);
   const loadRequest = useRef(0);
   const filterKey = group + ":" + sort;
@@ -85,6 +109,9 @@ export default function AgreementsPage() {
       if (request !== loadRequest.current) return;
       setItems(group === "archive" ? data.data.filter((item) => item.status === "archived") : data.data);
       setCounts((prev) => ({ ...prev, [group]: data.data.length }));
+      if (!q.trim()) {
+        setTabLatest((prev) => ({ ...prev, [group]: latestInTab(group, data.data) }));
+      }
     } catch (error) {
       if (request !== loadRequest.current) return;
       setItems([]);
@@ -108,6 +135,12 @@ export default function AgreementsPage() {
       api<{ data: Agreement[] }>("/api/agreements?group=favorites").catch(() => ({ data: [] })),
       api<{ data: Agreement[] }>("/api/agreements?group=archive").catch(() => ({ data: [] })),
     ]).then(([inc, fav, arc]) => {
+      setTabLatest((prev) => ({
+        ...prev,
+        incoming: latestInTab("incoming", inc.data),
+        favorites: latestInTab("favorites", fav.data),
+        archive: latestInTab("archive", arc.data),
+      }));
       setCounts((prev) => ({
         ...prev,
         incoming: inc.data.length,
@@ -291,7 +324,7 @@ export default function AgreementsPage() {
                 }}
               >
                 {label}
-                {showBadge ? <span className="tab-pill-badge">{cnt > 99 ? "99+" : cnt}</span> : null}
+                {showBadge ? <span className={"tab-pill-badge" + (hasNewTabItems(value) ? " tab-pill-badge-new" : "")}>{cnt > 99 ? "99+" : cnt}</span> : null}
               </button>
             );
           })}

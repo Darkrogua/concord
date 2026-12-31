@@ -1,5 +1,8 @@
 "use client";
 
+import { useUserTimezone } from "@/lib/timezone-client";
+import { setUserTimezone } from "@/lib/timezone";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -28,9 +31,16 @@ type SharedAgreement = {
 };
 
 export default function SharePage() {
+  useUserTimezone();
   const { token } = useParams<{ token: string }>();
   const [item, setItem] = useState<SharedAgreement | null>(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<{ user: { timezone?: string } | null }>("/api/auth/me")
+      .then((data) => setUserTimezone(data.user?.timezone))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     api<{ data: SharedAgreement }>(`/api/agreements/share/${token}`)

@@ -75,6 +75,7 @@ export function publicUser(user: NonNullable<Awaited<ReturnType<typeof getCurren
     name: user.name,
     email: user.email,
     theme: user.theme,
+    timezone: user.timezone,
     emailVerifiedAt: user.emailVerifiedAt,
     signatures: user.signatures,
     activeSignature: active,

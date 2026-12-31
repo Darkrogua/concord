@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { DateTimePicker } from "@/components/DatePicker";
+import { DateTimePicker, dateRangeError } from "@/components/DatePicker";
+import { fromUserInput, toUserInput, userNow } from "@/lib/timezone";
 import { AppSelect } from "@/components/Select";
 import { IconChevronLeft, IconPlus } from "@/components/Icons";
 
@@ -14,9 +15,7 @@ export default function NewAgreementPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [deadline, setDeadline] = useState(() => {
-    const d = new Date(Date.now() + 7 * 86400 * 1000);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return toUserInput(Date.now() + 7 * 86400 * 1000);
   });
   const [projectId, setProjectId] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
@@ -33,13 +32,19 @@ export default function NewAgreementPage() {
     event.preventDefault();
     setError("");
     setLoading(true);
+    const rangeError = dateRangeError(deadline, userNow());
+    if (rangeError) {
+      setError(rangeError);
+      setLoading(false);
+      return;
+    }
     try {
       const data = await api<{ data: { id: string } }>("/api/agreements", {
         method: "POST",
         body: JSON.stringify({
           title,
           description,
-          deadline: new Date(deadline).toISOString(),
+          deadline: fromUserInput(deadline),
           projectId: projectId || null,
         }),
       });
@@ -96,7 +101,7 @@ export default function NewAgreementPage() {
           <div className="row" style={{ alignItems: "flex-start" }}>
             <div className="field" style={{ flex: 1, minWidth: 220 }}>
               <span>Срок согласования (дедлайн)</span>
-              <DateTimePicker value={deadline} onChange={setDeadline} required aria-label="Срок согласования (дедлайн)" />
+              <DateTimePicker value={deadline} onChange={setDeadline} required minDate={userNow()} aria-label="Срок согласования (дедлайн)" />
             </div>
 
             <div className="field" style={{ flex: 1, minWidth: 220 }}>

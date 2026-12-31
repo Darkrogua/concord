@@ -1,3 +1,4 @@
+import { normalizeTimezone } from "../timezone";
 import { renderConcordEmail } from "./layout";
 
 const FOOTER_ACCOUNT = "Вы получили это письмо, потому что на ваш адрес зарегистрирован аккаунт в Concord.";
@@ -67,8 +68,9 @@ export function buildPasswordResetEmail(input: { recipientName: string; resetUrl
   };
 }
 
-function formatDeadline(date: Date): string {
+function formatDeadline(date: Date, timezone?: string | null): string {
   return new Intl.DateTimeFormat("ru-RU", {
+    timeZone: normalizeTimezone(timezone),
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -138,10 +140,11 @@ export function buildDeadlineReminderEmail(input: {
   agreementTitle: string;
   deadline: Date;
   agreementUrl: string;
+  timezone?: string | null;
 }) {
   const title = input.agreementTitle.trim();
   const subject = `Напоминание: срок согласования «${title}» скоро истечёт`;
-  const preheader = `Дедлайн — ${formatDeadline(input.deadline)}. Успейте оставить решение.`;
+  const preheader = `Дедлайн — ${formatDeadline(input.deadline, input.timezone)}. Успейте оставить решение.`;
   return {
     subject,
     ...renderConcordEmail({
@@ -153,7 +156,7 @@ export function buildDeadlineReminderEmail(input: {
         `Напоминаем, что срок согласования «${title}» подходит к концу.`,
         "Если вы ещё не оставили решение по своим разделам, сделайте это до указанного времени — после дедлайна согласование может быть закрыто автоматически.",
       ],
-      metaLines: [`Крайний срок: ${formatDeadline(input.deadline)}.`],
+      metaLines: [`Крайний срок: ${formatDeadline(input.deadline, input.timezone)}.`],
       primaryAction: { label: "Открыть согласование", href: input.agreementUrl },
       footerReason: FOOTER_PARTICIPANT,
     }),

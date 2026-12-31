@@ -1,13 +1,23 @@
 "use client";
 
+import { useUserTimezone } from "@/lib/timezone-client";
+import { setUserTimezone } from "@/lib/timezone";
+
 import { useEffect, useState } from "react";
 import { api, formatDate } from "@/lib/client";
 
 type Mail = { id: string; to: string; subject: string; text: string; createdAt: string };
 
 export default function MailboxClient() {
+  useUserTimezone();
   const [items, setItems] = useState<Mail[]>([]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<{ user: { timezone?: string } | null }>("/api/auth/me")
+      .then((data) => setUserTimezone(data.user?.timezone))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     api<{ data: Mail[] }>("/api/mailbox")

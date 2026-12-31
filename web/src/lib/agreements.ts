@@ -1,3 +1,4 @@
+import { isPublicationAfterDeadline, PUBLICATION_ORDER_ERROR } from "./timezone";
 import { randomBytes } from "crypto";
 import { prisma } from "./prisma";
 import { AppError } from "./errors";
@@ -160,6 +161,7 @@ export async function serializeAgreement(
     updatedAt: agreement.updatedAt,
     isAuthor,
     isFavorite: favorite,
+    favoritedAt: viewerId ? agreement.favorites.find((item) => item.userId === viewerId)?.createdAt ?? null : null,
     isGuest: !viewerId,
     author: { id: agreement.author.id, name: agreement.author.name, photo: agreement.signature.photo },
     signature: agreement.signature,
@@ -345,6 +347,9 @@ export async function createAgreement(
     projectId?: string | null;
   },
 ) {
+  if (isPublicationAfterDeadline(data.deadline, data.publishDate)) {
+    throw new AppError(PUBLICATION_ORDER_ERROR, 400);
+  }
   const signature = await activeSignature(userId);
   const agreement = await prisma.agreement.create({
     data: {
@@ -386,6 +391,11 @@ export async function updateAgreement(
   const agreement = await prisma.agreement.findUnique({ where: { id: agreementId } });
   if (!agreement || agreement.authorId !== userId) throw new AppError("Недостаточно прав", 403);
   if (agreement.status !== "draft") throw new AppError("Редактировать целиком можно только черновик");
+  const nextDeadline = data.deadline ? new Date(data.deadline) : agreement.deadline;
+  const nextPublishDate = data.publishDate === undefined ? agreement.publishDate : data.publishDate ? new Date(data.publishDate) : null;
+  if (isPublicationAfterDeadline(nextDeadline, nextPublishDate)) {
+    throw new AppError(PUBLICATION_ORDER_ERROR, 400);
+  }
 
   await prisma.agreement.update({
     where: { id: agreementId },

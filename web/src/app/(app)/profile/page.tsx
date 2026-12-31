@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { TimezoneSetting } from "@/components/TimezoneSetting";
+import { normalizeTimezone, setUserTimezone } from "@/lib/timezone";
 import { IconPlus } from "@/components/Icons";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { SignaturePhoto } from "@/components/SignaturePhoto";
@@ -11,6 +13,7 @@ type User = {
   name: string;
   email: string;
   theme: string;
+  timezone?: string;
   signatures: { id: string; name: string; photo?: string | null; isActive: boolean }[];
 };
 
@@ -21,6 +24,8 @@ export default function ProfilePage() {
   const [signature, setSignature] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
+  const [timezoneSaving, setTimezoneSaving] = useState(false);
+  const [timezoneError, setTimezoneError] = useState("");
   const [photoFor, setPhotoFor] = useState<{ id: string; name: string; photo?: string | null; file: File } | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -62,6 +67,7 @@ export default function ProfilePage() {
 
   async function load(notifyShell = false) {
     const data = await api<{ user: User }>("/api/auth/me");
+    setUserTimezone(data.user.timezone);
     setUser(data.user);
     setName(data.user.name);
     document.documentElement.classList.toggle("dark", data.user.theme === "dark");
@@ -134,6 +140,31 @@ export default function ProfilePage() {
             <span>Отображаемое имя</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
+
+          <div>
+            <TimezoneSetting
+              value={normalizeTimezone(user.timezone)}
+              disabled={timezoneSaving}
+              onChange={async (timezone) => {
+                if (timezoneSaving) return;
+                setTimezoneSaving(true);
+                setTimezoneError("");
+                try {
+                  await api("/api/user", { method: "PUT", body: JSON.stringify({ timezone }) });
+                  setUserTimezone(timezone);
+                  setUser((current) => current ? { ...current, timezone } : current);
+                  window.dispatchEvent(new Event("concord:user-updated"));
+                  setNotice("Часовой пояс сохранён");
+                  setTimeout(() => setNotice(""), 2000);
+                } catch (err) {
+                  setTimezoneError(err instanceof Error ? err.message : "Не удалось сохранить часовой пояс");
+                } finally {
+                  setTimezoneSaving(false);
+                }
+              }}
+            />
+            {timezoneError ? <p className="error" role="alert">{timezoneError}</p> : null}
+          </div>
 
           <div className="spread" style={{ padding: "10px 0", borderTop: "1px solid var(--concord-border)" }}>
             <div>
