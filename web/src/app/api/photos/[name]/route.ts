@@ -5,7 +5,7 @@ import { AppError } from "@/lib/errors";
 import { uploadDir } from "@/lib/uploads";
 import path from "path";
 
-const NAME_RE = /^[\w.-]+\.webp$/;
+const NAME_RE = /^[\w.-]+\.jpg$/;
 
 export async function GET(_: Request, context: { params: Promise<{ name: string }> }) {
   return handle(async () => {
@@ -25,7 +25,7 @@ export async function GET(_: Request, context: { params: Promise<{ name: string 
 
     return new Response(new Uint8Array(buffer), {
       headers: {
-        "Content-Type": "image/webp",
+        "Content-Type": "image/jpeg",
         "Cache-Control": "public, max-age=31536000, immutable",
       },
     });

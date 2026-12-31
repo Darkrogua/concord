@@ -80,7 +80,7 @@ export function PhotoCropper({ currentPhoto, uploading, onSave, onCancel }: Prop
     if (!img || !img.complete) return;
     setBusy(true);
     try {
-      const SIZE = 512;
+      const SIZE = 256;
       const canvas = document.createElement("canvas");
       canvas.width = SIZE;
       canvas.height = SIZE;
