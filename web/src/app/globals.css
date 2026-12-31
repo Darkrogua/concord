@@ -1680,3 +1680,8 @@ h1, h2, h3, h4 {
   --concord-content-width: 820px;
   --concord-content-padding: 16px;
 }
+
+.signature-photo-large .signature-photo-button {
+  width: 52px;
+  height: 52px;
+}

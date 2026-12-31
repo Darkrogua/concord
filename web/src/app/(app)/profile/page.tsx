@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { IconPlus } from "@/components/Icons";
-import { UserAvatar } from "@/components/UserAvatar";
 import { PhotoCropper } from "@/components/PhotoCropper";
 import { SignaturePhoto } from "@/components/SignaturePhoto";
 
@@ -73,6 +72,31 @@ export default function ProfilePage() {
     load().catch(() => {});
   }, []);
 
+  function renderSignaturePhoto(item: User["signatures"][number], large = false) {
+    return (
+      <SignaturePhoto
+        key={item.id}
+        large={large}
+        name={item.name}
+        photo={item.photo}
+        disabled={photoBusyId === item.id}
+        onFile={(file) => {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            setPhotoError("Доступны только JPEG, PNG или WebP");
+            return;
+          }
+          if (file.size > 15 * 1024 * 1024) {
+            setPhotoError("Файл слишком большой — максимум 15 МБ");
+            return;
+          }
+          setPhotoError("");
+          setPhotoFor({ id: item.id, name: item.name, photo: item.photo, file });
+        }}
+        onDelete={() => removePhoto(item.id)}
+      />
+    );
+  }
+
   if (!user) return <div className="page muted">Загрузка профиля…</div>;
 
   return (
@@ -99,12 +123,7 @@ export default function ProfilePage() {
         {/* User info card */}
         <div className="card stack">
           <div className="row" style={{ gap: 14 }}>
-            <UserAvatar
-              name={(user.signatures.find((s) => s.isActive) ?? user.signatures[0])?.name || user.name}
-              photo={(user.signatures.find((s) => s.isActive) ?? user.signatures[0])?.photo ?? null}
-              className="avatar-circle avatar-circle-lg"
-              style={{ width: 52, height: 52, fontSize: 18 }}
-            />
+            {user.signatures.length > 0 ? renderSignaturePhoto(user.signatures.find((s) => s.isActive) ?? user.signatures[0], true) : null}
             <div>
               <strong style={{ fontSize: 18 }}>{user.name}</strong>
               <div className="muted" style={{ fontSize: 14 }}>{user.email}</div>
@@ -159,24 +178,7 @@ export default function ProfilePage() {
             {photoError ? <p className="error">{photoError}</p> : null}
             {user.signatures.map((item) => (
               <div key={item.id} className="sheet-option signature-profile-row" style={{ cursor: "default", alignItems: "stretch" }}>
-                <SignaturePhoto
-                  name={item.name}
-                  photo={item.photo}
-                  disabled={photoBusyId === item.id}
-                  onFile={(file) => {
-                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                      setPhotoError("Доступны только JPEG, PNG или WebP");
-                      return;
-                    }
-                    if (file.size > 15 * 1024 * 1024) {
-                      setPhotoError("Файл слишком большой — максимум 15 МБ");
-                      return;
-                    }
-                    setPhotoError("");
-                    setPhotoFor({ id: item.id, name: item.name, photo: item.photo, file });
-                  }}
-                  onDelete={() => removePhoto(item.id)}
-                />
+                {renderSignaturePhoto(item)}
                 <button
                   type="button"
                   onClick={async () => {
@@ -198,7 +200,21 @@ export default function ProfilePage() {
                     </span>
                   </span>
                 </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={item.isActive}
+                  aria-label={"Сделать активной подпись «" + item.name + "»"}
+                  onClick={async () => {
+                    if (!item.isActive) {
+                      await api("/api/signatures/" + item.id + "/activate", { method: "POST" });
+                      await load(true);
+                    }
+                  }}
+                  style={{ background: "none", border: 0, padding: 4, cursor: "pointer", display: "flex", alignItems: "center" }}
+                >
                 <span className={`radio-dot ${item.isActive ? "checked" : ""}`} />
+                </button>
               </div>
             ))}
 
