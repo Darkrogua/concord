@@ -99,10 +99,18 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="section-strip-card">
-          <div className="section-strip-header">
-            <span className="section-strip-title">Группы согласований и фильтры</span>
+        <Link href="/settings/filters" className="card spread settings-link">
+          <div className="row" style={{ gap: 12 }}>
+            <span className="avatar-circle avatar-circle-tint"><IconUsers size={18} /></span>
+            <div>
+              <strong style={{ fontSize: 15 }}>Группы согласований и фильтры</strong>
+              <div className="muted" style={{ fontSize: 13 }}>Порядок, названия и видимость вкладок</div>
+            </div>
           </div>
+          <IconChevronRight size={18} className="muted" />
+        </Link>
+
+        <div className="section-strip-card" hidden>
           <div className="section-strip-body stack-sm">
             {groups.map((group) => (
               <div

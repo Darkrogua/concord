@@ -53,16 +53,18 @@ type Agreement = {
   sections: SectionSummary[];
 };
 
-const TABS = [
-  ["incoming", "Согласования"],
-  ["favorites", "Избранное"],
-  ["archive", "Архив"],
-  ["outgoing", "Исходящие"],
-  ["running", "Запущенные"],
-  ["completed", "Завершенные"],
-  ["trash", "Корзина"],
-  ["all", "Все"],
-] as const;
+type FilterTab = { id: string; key: string; label: string };
+
+const FALLBACK_TABS: FilterTab[] = [
+  { id: "incoming", key: "incoming", label: "Согласования" },
+  { id: "favorites", key: "favorites", label: "Избранное" },
+  { id: "archive", key: "archive", label: "Архив" },
+  { id: "outgoing", key: "outgoing", label: "Исходящие" },
+  { id: "running", key: "running", label: "Запущенные" },
+  { id: "completed", key: "completed", label: "Завершенные" },
+  { id: "trash", key: "trash", label: "Корзина" },
+  { id: "all", key: "all", label: "Все" },
+];
 
 function latestInTab(tab: string, items: Agreement[]) {
   return items.reduce((latest, item) => {
@@ -83,6 +85,7 @@ export default function AgreementsPage() {
   useUserTimezone();
   const router = useRouter();
   const [group, setGroup] = useState("incoming");
+  const [tabs, setTabs] = useState<FilterTab[]>(FALLBACK_TABS);
   const [sort, setSort] = useState("newest");
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -123,6 +126,21 @@ export default function AgreementsPage() {
       }
     }
   }
+
+  useEffect(() => {
+    api<{ data: { id: string; name: string; slug: string | null; isHidden: boolean; filters?: { group?: string } }[] }>("/api/agreement-groups")
+      .then((data) => {
+        const next = data.data
+          .filter((item) => !item.isHidden)
+          .map((item) => ({
+            id: item.id,
+            key: item.slug || (item.filters && typeof item.filters.group === "string" ? item.filters.group : item.id),
+            label: item.name,
+          }));
+        if (next.length) setTabs(next);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     load().catch(() => setLoading(false));
@@ -261,11 +279,11 @@ export default function AgreementsPage() {
                   <span>Прочитать все уведомления</span>
                 </button>
                 <Link
-                  href="/settings"
+                  href="/settings/filters"
                   className="popover-item"
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span>Настроить группы и проекты</span>
+                  <span>Настроить группы фильтров</span>
                 </Link>
               </div>
             ) : null}
@@ -308,12 +326,14 @@ export default function AgreementsPage() {
 
         {/* Figma segmented filter tabs with red badges */}
         <FilterTabs active={group}>
-          {TABS.map(([value, label]) => {
+          {tabs.map((tab) => {
+            const value = tab.key;
+            const label = tab.label;
             const cnt = counts[value];
             const showBadge = (value === "incoming" || value === "favorites" || value === "archive") && typeof cnt === "number" && cnt > 0;
             return (
               <button
-                key={value}
+                key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={group === value}

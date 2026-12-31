@@ -205,6 +205,8 @@ model AgreementGroup {
   slug      String?
   filters   Json
   isDefault Boolean  @default(false)
+  order     Int      @default(0)
+  isHidden  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
