@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FilterTabs } from "@/components/FilterTabs";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -272,15 +273,7 @@ export default function AgreementsPage() {
         ) : null}
 
         {/* Figma segmented filter tabs with red badges */}
-        <div
-          className="tabs-scroll"
-          role="tablist"
-          onWheel={(e) => {
-            const el = e.currentTarget;
-            if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-            el.scrollLeft += e.deltaY;
-          }}
-        >
+        <FilterTabs active={group}>
           {TABS.map(([value, label]) => {
             const cnt = counts[value];
             const showBadge = (value === "incoming" || value === "favorites" || value === "archive") && typeof cnt === "number" && cnt > 0;
@@ -301,7 +294,7 @@ export default function AgreementsPage() {
               </button>
             );
           })}
-        </div>
+        </FilterTabs>
 
         {/* Sub-header: Последние + Сортировать по */}
         <div className="spread" style={{ gap: 10 }}>

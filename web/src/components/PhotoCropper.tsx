@@ -6,13 +6,14 @@ const ACCEPT = "image/jpeg,image/png,image/webp";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Props = {
+  initialFile: File;
   currentPhoto?: string | null;
   uploading?: boolean;
   onSave: (blob: Blob) => Promise<void> | void;
   onCancel: () => void;
 };
 
-export function PhotoCropper({ currentPhoto, uploading, onSave, onCancel }: Props) {
+export function PhotoCropper({ initialFile, currentPhoto, uploading, onSave, onCancel }: Props) {
   const [src, setSrc] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -26,6 +27,12 @@ export function PhotoCropper({ currentPhoto, uploading, onSave, onCancel }: Prop
       if (src) URL.revokeObjectURL(src);
     };
   }, [src]);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(initialFile);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [initialFile]);
 
   function pickFile(file: File) {
     setError("");
@@ -121,7 +128,7 @@ export function PhotoCropper({ currentPhoto, uploading, onSave, onCancel }: Prop
         </div>
 
         <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>
-          Выберите изображение (JPEG, PNG или WebP), перетащите его внутри квадрата и подберите масштаб.
+          Перетащите фото внутри квадрата и подберите масштаб.
         </p>
 
         {!src ? (

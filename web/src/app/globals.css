@@ -1347,46 +1347,161 @@ h1, h2, h3, h4 {
   }
 }
 
-/* Responsive agreement filter tabs */
+/* Horizontal agreement filter tabs */
+.tabs-scroll-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .tabs-scroll {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-left: 4px;
+  padding-right: 16px;
+  scroll-padding-inline: 16px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-@media (min-width: 960px) {
-  .tabs-scroll {
-    flex-wrap: wrap;
-    overflow: visible;
-    padding-right: 8px;
-  }
+.tabs-scroll::after {
+  content: "";
+  flex: 0 0 6px;
 }
 
-@media (max-width: 959px) {
-  .tabs-scroll {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-left: 4px;
-    padding-right: 16px;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x pan-y;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  .tabs-scroll::-webkit-scrollbar {
-    display: block;
-    height: 4px;
-  }
-
-  .tabs-scroll::-webkit-scrollbar-thumb {
-    background: var(--concord-border-strong);
-    border-radius: 4px;
-  }
+.tabs-scroll.dragging,
+.tabs-scroll.dragging .tab-pill {
+  cursor: grabbing;
+  user-select: none;
+  transition: none;
 }
 
+.tabs-scroll-arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--concord-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.tabs-scroll-arrow-left {
+  left: 0;
+  background: linear-gradient(to right, var(--concord-bg) 25%, transparent);
+}
+
+.tabs-scroll-arrow-right {
+  right: 0;
+  background: linear-gradient(to left, var(--concord-bg) 25%, transparent);
+}
+
+.tabs-scroll-arrow svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border: 1px solid var(--concord-border);
+  border-radius: 50%;
+  background: var(--concord-surface);
+}
+
+/* Clickable signature avatars */
+.signature-section {
+  overflow: visible;
+}
+.signature-section > .section-strip-header {
+  border-radius: var(--concord-radius) var(--concord-radius) 0 0;
+}
+.signature-section .signature-profile-row {
+  align-items: center !important;
+  flex-wrap: nowrap;
+}
+.signature-section .signature-profile-row > button {
+  min-width: 0;
+  color: inherit;
+}
+.signature-photo {
+  position: relative;
+  flex: 0 0 auto;
+}
+.signature-photo-button {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.signature-photo-camera {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.48);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.signature-photo-button:focus-visible {
+  outline: 2px solid var(--concord-primary);
+  outline-offset: 3px;
+}
+.signature-photo-button:focus-visible .signature-photo-camera {
+  opacity: 1;
+}
+@media (hover: hover) and (min-width: 960px) {
+  .signature-photo-button:hover .signature-photo-camera {
+    opacity: 1;
+  }
+}
+@media (max-width: 959px), (hover: none) {
+  .signature-photo-camera {
+    inset: auto -3px -3px auto;
+    width: 20px;
+    height: 20px;
+    background: var(--concord-navy);
+    border: 2px solid var(--concord-surface);
+    opacity: 1;
+  }
+  .signature-photo-camera svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+.signature-photo-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 24;
+  min-width: 140px;
+  padding: 6px;
+  border: 1px solid var(--concord-border);
+  border-radius: 12px;
+  background: var(--concord-surface);
+  box-shadow: var(--concord-shadow-md, 0 8px 24px rgba(0, 0, 0, 0.15));
+}
+.signature-photo-delete {
+  color: var(--concord-red, #dc2626);
+}
 
 /* ===== Signature avatars & photo cropper ===== */
 

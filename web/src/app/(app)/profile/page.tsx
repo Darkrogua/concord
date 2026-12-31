@@ -6,6 +6,7 @@ import { api } from "@/lib/client";
 import { IconPlus } from "@/components/Icons";
 import { UserAvatar } from "@/components/UserAvatar";
 import { PhotoCropper } from "@/components/PhotoCropper";
+import { SignaturePhoto } from "@/components/SignaturePhoto";
 
 type User = {
   name: string;
@@ -21,7 +22,7 @@ export default function ProfilePage() {
   const [signature, setSignature] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
-  const [photoFor, setPhotoFor] = useState<{ id: string; name: string; photo?: string | null } | null>(null);
+  const [photoFor, setPhotoFor] = useState<{ id: string; name: string; photo?: string | null; file: File } | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
@@ -149,7 +150,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Multi-signature card (Figma Account Switcher) */}
-        <div className="section-strip-card">
+        <div className="section-strip-card signature-section">
           <div className="section-strip-header">
             <span className="section-strip-title">Подписи и аккаунты</span>
             <span className="muted" style={{ fontSize: 12 }}>Активная подпись используется в согласованиях</span>
@@ -158,6 +159,24 @@ export default function ProfilePage() {
             {photoError ? <p className="error">{photoError}</p> : null}
             {user.signatures.map((item) => (
               <div key={item.id} className="sheet-option signature-profile-row" style={{ cursor: "default", alignItems: "stretch" }}>
+                <SignaturePhoto
+                  name={item.name}
+                  photo={item.photo}
+                  disabled={photoBusyId === item.id}
+                  onFile={(file) => {
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                      setPhotoError("Доступны только JPEG, PNG или WebP");
+                      return;
+                    }
+                    if (file.size > 15 * 1024 * 1024) {
+                      setPhotoError("Файл слишком большой — максимум 15 МБ");
+                      return;
+                    }
+                    setPhotoError("");
+                    setPhotoFor({ id: item.id, name: item.name, photo: item.photo, file });
+                  }}
+                  onDelete={() => removePhoto(item.id)}
+                />
                 <button
                   type="button"
                   onClick={async () => {
@@ -170,7 +189,6 @@ export default function ProfilePage() {
                 >
                   <span className="sheet-option-left">
                     <span className="sig-photo-row">
-                      <UserAvatar name={item.name} photo={item.photo} className="avatar-circle avatar-circle-tint" />
                       <span>
                         <div style={{ fontWeight: 700 }}>{item.name}</div>
                         <div className="muted" style={{ fontSize: 12 }}>
@@ -180,29 +198,7 @@ export default function ProfilePage() {
                     </span>
                   </span>
                 </button>
-                <span className="row" style={{ gap: 8, alignItems: "center" }}>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => {
-                      setPhotoError("");
-                      setPhotoFor({ id: item.id, name: item.name, photo: item.photo });
-                    }}
-                  >
-                    {item.photo ? "Заменить фото" : "Загрузить фото"}
-                  </button>
-                  {item.photo ? (
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={photoBusyId === item.id}
-                      onClick={() => removePhoto(item.id)}
-                    >
-                      {photoBusyId === item.id ? "Удаляем…" : "Удалить фото"}
-                    </button>
-                  ) : null}
-                  <span className={`radio-dot ${item.isActive ? "checked" : ""}`} />
-                </span>
+                <span className={`radio-dot ${item.isActive ? "checked" : ""}`} />
               </div>
             ))}
 
@@ -232,6 +228,7 @@ export default function ProfilePage() {
 
         {photoFor ? (
           <PhotoCropper
+            initialFile={photoFor.file}
             currentPhoto={photoFor.photo}
             uploading={photoUploading}
             onSave={(blob) => savePhoto(photoFor.id, blob)}
