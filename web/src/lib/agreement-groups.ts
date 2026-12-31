@@ -68,11 +68,17 @@ export async function listAgreementGroups(userId: string) {
 export async function updateAgreementGroup(
   userId: string,
   id: string,
-  data: { name?: unknown; isHidden?: unknown; order?: unknown },
+  data: { name?: unknown; isHidden?: unknown; order?: unknown; filters?: unknown },
 ) {
   const group = await prisma.agreementGroup.findUnique({ where: { id } });
   if (!group || group.userId !== userId) throw new AppError("Группа не найдена", 404);
-  const patch: { name?: string; isHidden?: boolean; order?: number } = {};
+  const patch: { name?: string; isHidden?: boolean; order?: number; filters?: object } = {};
+  if (data.filters !== undefined) {
+    const { parseGroupFilters } = await import("./agreement-filters");
+    const parsed = parseGroupFilters(data.filters);
+    if (!parsed.ok) throw new AppError("Некорректные условия фильтра");
+    patch.filters = parsed.filters;
+  }
   if (data.name !== undefined) {
     const name = String(data.name).trim();
     if (!name) throw new AppError("Укажите название группы");

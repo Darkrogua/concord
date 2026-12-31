@@ -106,7 +106,7 @@ export default function AgreementsPage() {
     const request = ++loadRequest.current;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ group, sort });
+      const params = group.startsWith("gid:") ? new URLSearchParams({ groupId: group.slice(4), sort }) : new URLSearchParams({ group, sort });
       if (q.trim()) params.set("q", q.trim());
       const data = await api<{ data: Agreement[] }>("/api/agreements?" + params);
       if (request !== loadRequest.current) return;
@@ -134,7 +134,7 @@ export default function AgreementsPage() {
           .filter((item) => !item.isHidden)
           .map((item) => ({
             id: item.id,
-            key: item.slug || (item.filters && typeof item.filters.group === "string" ? item.filters.group : item.id),
+            key: item.slug || ("gid:" + item.id),
             label: item.name,
           }));
         if (next.length) setTabs(next);
@@ -149,23 +149,21 @@ export default function AgreementsPage() {
 
   useEffect(() => {
     Promise.all([
-      api<{ data: Agreement[] }>("/api/agreements?group=incoming").catch(() => ({ data: [] })),
-      api<{ data: Agreement[] }>("/api/agreements?group=favorites").catch(() => ({ data: [] })),
-      api<{ data: Agreement[] }>("/api/agreements?group=archive").catch(() => ({ data: [] })),
-    ]).then(([inc, fav, arc]) => {
-      setTabLatest((prev) => ({
-        ...prev,
-        incoming: latestInTab("incoming", inc.data),
-        favorites: latestInTab("favorites", fav.data),
-        archive: latestInTab("archive", arc.data),
-      }));
-      setCounts((prev) => ({
-        ...prev,
-        incoming: inc.data.length,
-        favorites: fav.data.length,
-        archive: arc.data.length,
-      }));
-    });
+      api<{ data: { id: string; slug: string | null }[] }>("/api/agreement-groups"),
+      api<{ data: Record<string, { count: number; latest: string | null }> }>("/api/agreement-groups/counts"),
+    ]).then(([groups, countsData]) => {
+      const nextCounts: Record<string, number> = {};
+      const nextLatest: Record<string, number> = {};
+      for (const groupItem of groups.data) {
+        const key = groupItem.slug || ("gid:" + groupItem.id);
+        const row = countsData.data[groupItem.id];
+        if (!row) continue;
+        nextCounts[key] = row.count;
+        nextLatest[key] = row.latest ? new Date(row.latest).getTime() : 0;
+      }
+      setCounts((prev) => ({ ...prev, ...nextCounts }));
+      setTabLatest((prev) => ({ ...prev, ...nextLatest }));
+    }).catch(() => {});
   }, []);
 
   async function toggleFavorite(e: React.MouseEvent, item: Agreement) {
@@ -330,7 +328,7 @@ export default function AgreementsPage() {
             const value = tab.key;
             const label = tab.label;
             const cnt = counts[value];
-            const showBadge = (value === "incoming" || value === "favorites" || value === "archive") && typeof cnt === "number" && cnt > 0;
+            const showBadge = (value === "incoming" || value === "favorites" || value === "archive" || value.startsWith("gid:")) && typeof cnt === "number" && cnt > 0;
             return (
               <button
                 key={tab.id}

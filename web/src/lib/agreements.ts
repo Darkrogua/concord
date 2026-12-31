@@ -1,6 +1,7 @@
 import { isPublicationAfterDeadline, PUBLICATION_ORDER_ERROR } from "./timezone";
 import { randomBytes } from "crypto";
 import { prisma } from "./prisma";
+import type { Prisma } from "@prisma/client";
 import { AppError } from "./errors";
 import { activeSignature } from "./auth";
 import { logActivity } from "./activity";
@@ -246,7 +247,59 @@ export async function serializeAgreement(
   };
 }
 
+
+async function listByWhere(userId: string, base: Prisma.AgreementWhereInput, query: URLSearchParams) {
+  const q = query.get("q")?.trim();
+  const sort = query.get("sort") || "newest";
+  const where: Prisma.AgreementWhereInput = q
+    ? {
+        AND: [
+          base,
+          {
+            OR: [
+              { title: { contains: q } },
+              { description: { contains: q } },
+              { author: { name: { contains: q } } },
+              { sections: { some: { name: { contains: q } } } },
+            ],
+          },
+        ],
+      }
+    : base;
+  const agreements = await prisma.agreement.findMany({
+    where,
+    include: agreementInclude,
+    orderBy:
+      sort === "deadline"
+        ? { deadline: "asc" }
+        : sort === "activity"
+          ? { updatedAt: "desc" }
+          : sort === "oldest"
+            ? { createdAt: "asc" }
+            : { createdAt: "desc" },
+  });
+  const data = [];
+  for (const agreement of agreements) {
+    data.push(await serializeAgreement(agreement.id, userId));
+  }
+  return data;
+}
+
 export async function listAgreements(userId: string, query: URLSearchParams) {
+  const groupId = query.get("groupId");
+  if (groupId) {
+    const saved = await prisma.agreementGroup.findFirst({ where: { id: groupId, userId } });
+    if (!saved) throw new AppError("Группа не найдена", 404);
+    const { parseGroupFilters, filtersToWhere } = await import("./agreement-filters");
+    const parsed = parseGroupFilters(saved.filters);
+    if (parsed.ok || !saved.slug) {
+      const owner = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+      const where = filtersToWhere(parsed.ok ? saved.filters : { version: 1, conditions: [] }, userId, owner?.timezone);
+      return listByWhere(userId, where, query);
+    }
+    query = new URLSearchParams(query);
+    query.set("group", saved.slug || parsed.legacyGroup || "incoming");
+  }
   const group = query.get("group") || "incoming";
   const q = query.get("q")?.trim();
   const sort = query.get("sort") || "newest";

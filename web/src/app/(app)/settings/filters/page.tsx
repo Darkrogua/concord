@@ -81,6 +81,7 @@ function SortableCard({
           <input type="checkbox" checked={!group.isHidden} onChange={() => onToggle(group)} />
           <span>Показывать</span>
         </label>
+        <Link href={"/settings/filters/" + group.id} className="btn btn-secondary btn-sm">Изменить</Link>
         {system ? null : (
           <button type="button" className="btn btn-danger btn-sm" onClick={() => onDelete(group)}>Удалить</button>
         )}
@@ -215,6 +216,19 @@ export default function FilterGroupsPage() {
     }
   }
 
+  async function createGroup() {
+    setError("");
+    try {
+      const data = await api<{ data: Group }>("/api/agreement-groups", {
+        method: "POST",
+        body: JSON.stringify({ name: "Новый фильтр", filters: { version: 1, conditions: [] } }),
+      });
+      window.location.href = "/settings/filters/" + data.data.id;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать группу");
+    }
+  }
+
   async function reset() {
     setError("");
     try {
@@ -235,7 +249,10 @@ export default function FilterGroupsPage() {
             </Link>
             <h1 className="header-title">Группы фильтров</h1>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => reset()}>Сбросить к стандартным</button>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => createGroup()}>Добавить фильтр</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => reset()}>Сбросить к стандартным</button>
+          </div>
         </div>
       </header>
       <div className="page stack">
