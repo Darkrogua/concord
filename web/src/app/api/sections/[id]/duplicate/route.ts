@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { serializeAgreement } from "@/lib/agreements";
@@ -49,6 +50,7 @@ export async function POST(_: Request, context: { params: Promise<{ id: string }
         },
       });
     }
+    await recordAgreementRevision(section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(section.agreementId, user.id) }, { status: 201 });
   });
 }

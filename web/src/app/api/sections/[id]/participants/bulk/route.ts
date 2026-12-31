@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { assertAuthorCanEditStructure, resetSectionVotes, serializeAgreement } from "@/lib/agreements";
@@ -34,6 +35,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       });
     }
     if (agreement.status === "awaiting") await resetSectionVotes(id, user.id);
+    await recordAgreementRevision(section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(section.agreementId, user.id) });
   });
 }

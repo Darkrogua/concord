@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { readFile, unlink } from "fs/promises";
 import path from "path";
 import { getCurrentUser } from "@/lib/auth";
@@ -50,6 +51,7 @@ export async function DELETE(_: Request, context: { params: Promise<{ id: string
     } catch {
       // file may already be gone
     }
+    await recordAgreementRevision(file.block.section.agreementId, user.id);
     return Response.json({ ok: true });
   });
 }

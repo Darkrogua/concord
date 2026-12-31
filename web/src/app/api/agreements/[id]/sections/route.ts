@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { assertAuthorCanEditStructure, serializeAgreement } from "@/lib/agreements";
@@ -19,6 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         participantsSeeEachOther: body.participantsSeeEachOther !== false,
       },
     });
+    await recordAgreementRevision(id, user.id);
     return Response.json({ data: await serializeAgreement(id, user.id) }, { status: 201 });
   });
 }

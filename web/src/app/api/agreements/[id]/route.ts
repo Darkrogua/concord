@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { serializeAgreement, softDeleteAgreement, updateAgreement } from "@/lib/agreements";
@@ -22,6 +23,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const user = await requireUser();
     const { id } = await context.params;
     const data = await updateAgreement(id, user.id, await request.json());
+    await recordAgreementRevision(id, user.id);
     return Response.json({ data });
   });
 }

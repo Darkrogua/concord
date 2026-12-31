@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomBytes } from "crypto";
@@ -56,6 +57,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       },
     });
     if (agreement.status === "awaiting") await resetSectionVotes(block.sectionId, user.id);
+    await recordAgreementRevision(block.section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(block.section.agreementId, user.id) }, { status: 201 });
   });
 }

@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { assertAuthorCanEditStructure, resetSectionVotes, serializeAgreement } from "@/lib/agreements";
@@ -13,6 +14,7 @@ export async function DELETE(_: Request, context: { params: Promise<{ id: string
     const agreement = await assertAuthorCanEditStructure(section.agreementId, user.id);
     await prisma.sectionParticipant.deleteMany({ where: { sectionId: id, userId } });
     if (agreement.status === "awaiting") await resetSectionVotes(id, user.id);
+    await recordAgreementRevision(section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(section.agreementId, user.id) });
   });
 }

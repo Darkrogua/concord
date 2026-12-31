@@ -29,6 +29,7 @@ model User {
   favorites          Favorite[]
   notifications      Notification[]
   activityLogs       ActivityLog[]
+  agreementRevisions AgreementRevision[]
   tokens             AuthToken[]
 }
 
@@ -46,6 +47,7 @@ model Signature {
   participations SectionParticipant[]
   votes          Vote[]
   activityLogs   ActivityLog[]
+  agreementRevisions AgreementRevision[]
 
   @@index([userId, isActive])
 }
@@ -83,6 +85,7 @@ model Agreement {
   project   Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
   sections  Section[]
   favorites Favorite[]
+  revisions AgreementRevision[]
 
   @@index([authorId, status])
   @@index([deadline, publishDate])
@@ -276,4 +279,21 @@ model AuthToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
+}
+
+model AgreementRevision {
+  id          String   @id @default(cuid())
+  agreementId String
+  authorId    String
+  signatureId String
+  summary     String
+  snapshot    Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  signature Signature @relation(fields: [signatureId], references: [id])
+
+  @@index([agreementId, createdAt])
 }

@@ -1,3 +1,4 @@
+import { recordAgreementRevision } from "@/lib/revisions";
 import { requireUser } from "@/lib/auth";
 import { handle } from "@/lib/api";
 import { assertAuthorCanEditStructure, resetSectionVotes, serializeAgreement } from "@/lib/agreements";
@@ -23,6 +24,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       },
     });
     if (agreement.status === "awaiting") await resetSectionVotes(block.sectionId, user.id);
+    await recordAgreementRevision(block.section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(block.section.agreementId, user.id) });
   });
 }
@@ -39,6 +41,7 @@ export async function DELETE(_: Request, context: { params: Promise<{ id: string
     const agreement = await assertAuthorCanEditStructure(block.section.agreementId, user.id);
     await prisma.informationBlock.delete({ where: { id } });
     if (agreement.status === "awaiting") await resetSectionVotes(block.sectionId, user.id);
+    await recordAgreementRevision(block.section.agreementId, user.id);
     return Response.json({ data: await serializeAgreement(block.section.agreementId, user.id) });
   });
 }

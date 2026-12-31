@@ -10,6 +10,7 @@ import { api } from "@/lib/client";
 import { IconCheck, IconChevronLeft, IconPlus, IconSearch, IconTrash } from "@/components/Icons";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ToastStack } from "@/components/Toast";
+import { AgreementHistory } from "@/components/AgreementHistory";
 
 type UserHit = { id: string; name: string; email: string; photo?: string | null; signatureId?: string };
 type Group = { id: string; name: string; users: { id: string; name: string; photo?: string | null }[] };
@@ -223,6 +224,8 @@ export default function EditAgreementPage() {
             </button>
             <h1 className="header-title">Редактор согласования</h1>
           </div>
+          <div className="row editor-header-actions" style={{ gap: 8, flexShrink: 0 }}>
+          <AgreementHistory agreementId={id} onRestored={() => load()} />
           {item.status === "draft" ? (
             <button
               type="button"
@@ -241,6 +244,7 @@ export default function EditAgreementPage() {
               <IconCheck size={16} /> Запустить
             </button>
           ) : null}
+          </div>
         </div>
       </header>
 
@@ -641,7 +645,7 @@ export default function EditAgreementPage() {
         ))}
 
         {/* Bottom action bar */}
-        <div className="spread" style={{ paddingTop: 6 }}>
+        <div className="spread editor-bottom-actions" style={{ paddingTop: 6 }}>
           <button
             type="button"
             className="btn btn-outline"
